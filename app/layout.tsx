@@ -1,18 +1,17 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Bricolage_Grotesque, DM_Sans } from 'next/font/google'
-import { Toaster } from '@/components/ui/sonner'
+import { Bricolage_Grotesque, Geist } from 'next/font/google'
 import './globals.css'
+
+const sansFont = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist-sans',
+  display: 'swap',
+})
 
 const displayFont = Bricolage_Grotesque({
   subsets: ['latin'],
   variable: '--font-bricolage',
-  display: 'swap',
-})
-
-const bodyFont = DM_Sans({
-  subsets: ['latin'],
-  variable: '--font-dm-sans',
   display: 'swap',
 })
 
@@ -25,14 +24,22 @@ export const metadata: Metadata = {
       )
     : undefined,
   title: {
-    default: 'Paguei — pagamentos digitais para Angola',
+    default: 'Paguei — Recebe pagamentos em Kwanzas em 2 minutos',
     template: '%s · Paguei',
   },
   description:
-    'O Paguei é a carteira digital angolana para transferir, cobrar com links de pagamento e receber em segundos. Carrega com Multicaixa Express ou referência bancária.',
+    'Recebe pagamentos por Multicaixa Express ou referência bancária sem empresa e sem burocracia. Em 2 minutos ficas pronto: basta conta bancária, IBAN e BI ou NIF válido. O dinheiro entra direto na tua conta.',
   applicationName: 'Paguei',
   generator: 'v0.app',
-  keywords: ['Paguei', 'pagamentos', 'Angola', 'carteira digital', 'transferências', 'links de pagamento', 'Kwanza'],
+  keywords: [
+    'Paguei',
+    'receber pagamentos Angola',
+    'Multicaixa Express',
+    'referência bancária',
+    'link de pagamento',
+    'Kwanza',
+    'AOA',
+  ],
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
     apple: '/icon.svg',
@@ -41,24 +48,15 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'pt_AO',
     siteName: 'Paguei',
-    title: 'Paguei — pago feito, vida a andar',
+    title: 'Paguei — Recebe pagamentos em Kwanzas em 2 minutos',
     description:
-      'Transfere, cobra e recebe em segundos com o teu @paguei. Uma carteira digital feita para Angola.',
-    images: [
-      {
-        url: '/images/paguei-cover.png',
-        width: 1024,
-        height: 1280,
-        alt: 'Empreendedora angolana na sua loja de tecidos a usar o telemóvel.',
-      },
-    ],
+      'Sem empresa e sem burocracia: conta bancária, IBAN e BI ou NIF válido e começa a receber por Multicaixa Express ou referência bancária.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Paguei — pago feito, vida a andar',
+    title: 'Paguei — Recebe pagamentos em Kwanzas em 2 minutos',
     description:
-      'Transfere, cobra e recebe em segundos com o teu @paguei. Uma carteira digital feita para Angola.',
-    images: ['/images/paguei-cover.png'],
+      'Sem empresa e sem burocracia: conta bancária, IBAN e BI ou NIF válido e começa a receber por Multicaixa Express ou referência bancária.',
   },
 }
 
@@ -67,7 +65,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   userScalable: true,
   colorScheme: 'light',
-  themeColor: '#f3eee4',
+  themeColor: '#fbf9f6',
 }
 
 export default function RootLayout({
@@ -78,10 +76,9 @@ export default function RootLayout({
   return (
     <html lang="pt-AO" className="bg-background">
       <body
-        className={`${bodyFont.variable} ${displayFont.variable} bg-background font-sans text-foreground antialiased`}
+        className={`${sansFont.variable} ${displayFont.variable} bg-background font-sans text-foreground antialiased`}
       >
         {children}
-        <Toaster position="top-center" theme="light" />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

@@ -3,11 +3,14 @@ import { revalidatePath } from 'next/cache'
 import { NextResponse } from 'next/server'
 import { eq, inArray, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { momenuPayments, momenuWebhookEvents, paymentLinks } from '@/lib/db/schema'
+import { inboundEvents, payPayments } from '@/lib/db/schema'
 import {
-  applyMomenuPaymentConfirmation,
-  markMomenuPaymentFailed,
-} from '@/lib/momenu/settle'
+  markPaymentFailed,
+  serializePayment,
+  settlePaymentPaid,
+  type PaymentRow,
+} from '@/lib/pay/payments'
+import { dispatchEventInBackground } from '@/lib/pay/webhooks'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -37,13 +40,13 @@ function verifySignature(
   return timingSafeEqual(expectedBuffer, receivedBuffer)
 }
 
-async function findPayment(payload: WebhookPayload) {
+async function findPayment(payload: WebhookPayload): Promise<PaymentRow | null> {
   const externalReference = asString(payload.externalReference)
   if (externalReference) {
     const [byReference] = await db
       .select()
-      .from(momenuPayments)
-      .where(eq(momenuPayments.id, externalReference))
+      .from(payPayments)
+      .where(eq(payPayments.id, externalReference))
       .limit(1)
     if (byReference) return byReference
   }
@@ -59,11 +62,11 @@ async function findPayment(payload: WebhookPayload) {
 
   const [match] = await db
     .select()
-    .from(momenuPayments)
+    .from(payPayments)
     .where(
       or(
-        inArray(momenuPayments.transactionId, candidates),
-        inArray(momenuPayments.operationId, candidates),
+        inArray(payPayments.momenuTransactionId, candidates),
+        inArray(payPayments.momenuOperationId, candidates),
       ),
     )
     .limit(1)
@@ -71,30 +74,12 @@ async function findPayment(payload: WebhookPayload) {
   return match ?? null
 }
 
-async function revalidatePaymentViews(kind: string, paymentLinkId: string | null) {
-  if (kind === 'link' && paymentLinkId) {
-    const [link] = await db
-      .select({ slug: paymentLinks.slug })
-      .from(paymentLinks)
-      .where(eq(paymentLinks.id, paymentLinkId))
-      .limit(1)
-    if (link) revalidatePath(`/pagar/${link.slug}`)
-    revalidatePath('/app')
-    revalidatePath('/app/atividade')
-    revalidatePath('/app/receber')
-    return
-  }
-
-  revalidatePath('/app')
-  revalidatePath('/app/atividade')
-  revalidatePath('/app/carregar')
+function revalidatePaymentViews(payment: PaymentRow) {
+  revalidatePath('/app', 'layout')
+  if (payment.linkId) revalidatePath('/pagar', 'layout')
 }
 
-async function processEvent(
-  payload: WebhookPayload,
-  webhookId: string,
-  rawBody: string,
-) {
+async function processEvent(payload: WebhookPayload, webhookId: string, rawBody: string) {
   const event = asString(payload.event)
   const operationStatus = asString(
     typeof payload.operationStatus === 'number'
@@ -106,12 +91,12 @@ async function processEvent(
 
   const record = async (paymentId: string | null) => {
     await db
-      .insert(momenuWebhookEvents)
+      .insert(inboundEvents)
       .values({
         id: webhookId,
         event: event ?? `operation.${operationStatus ?? 'unknown'}`,
-        transactionId: merchantTransactionId,
         paymentId,
+        transactionId: merchantTransactionId,
         payload: rawBody.slice(0, 20_000),
       })
       .onConflictDoNothing()
@@ -136,24 +121,35 @@ async function processEvent(
   if (event === 'invoice.created') {
     if (invoiceUrl && payment.status === 'paid' && invoiceUrl !== payment.invoiceUrl) {
       await db
-        .update(momenuPayments)
+        .update(payPayments)
         .set({ invoiceUrl, updatedAt: new Date() })
-        .where(eq(momenuPayments.id, payment.id))
-      await revalidatePaymentViews(payment.kind, payment.paymentLinkId)
+        .where(eq(payPayments.id, payment.id))
+      revalidatePaymentViews(payment)
     }
     await record(payment.id)
     return
   }
 
   if (event === 'payment.confirmed' || operationStatus === '1') {
-    await applyMomenuPaymentConfirmation(payment.id, { invoiceUrl })
-    await revalidatePaymentViews(payment.kind, payment.paymentLinkId)
+    const settled = await settlePaymentPaid(payment.id, { invoiceUrl })
+    if (settled?.newlyPaid) {
+      dispatchEventInBackground(payment.userId, 'payment.confirmed', {
+        payment: serializePayment(settled.payment),
+      })
+    }
+    revalidatePaymentViews(settled?.payment ?? payment)
     await record(payment.id)
     return
   }
 
   if (operationStatus && ['3', '4', '5'].includes(operationStatus)) {
-    await markMomenuPaymentFailed(payment.id, `operation_${operationStatus}`)
+    const failed = await markPaymentFailed(payment.id, `operation_${operationStatus}`)
+    if (failed?.newlyFailed) {
+      dispatchEventInBackground(payment.userId, 'payment.failed', {
+        payment: serializePayment(failed.payment),
+      })
+    }
+    revalidatePaymentViews(payment)
     await record(payment.id)
     return
   }

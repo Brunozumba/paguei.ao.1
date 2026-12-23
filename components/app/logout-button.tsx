@@ -3,56 +3,45 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, LogOut } from 'lucide-react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
 
 export function LogoutButton({
   compact = false,
   className,
-  label = 'Sair da conta',
 }: {
   compact?: boolean
   className?: string
-  label?: string
 }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
-  async function handleSignOut() {
+  async function handleLogout() {
     setPending(true)
     try {
-      const result = await signOut()
-      if (result?.error) {
-        toast.error('Não foi possível terminar a sessão. Tenta novamente.')
-        return
-      }
+      await signOut()
       router.push('/')
       router.refresh()
-    } catch {
-      toast.error('Não foi possível terminar a sessão. Tenta novamente.')
     } finally {
       setPending(false)
     }
   }
 
   return (
-    <Button
+    <button
       type="button"
-      variant={compact ? 'ghost' : 'outline'}
-      size={compact ? 'icon' : 'default'}
-      onClick={handleSignOut}
+      onClick={handleLogout}
       disabled={pending}
-      aria-label={compact ? 'Sair da conta' : undefined}
-      title={compact ? 'Sair da conta' : undefined}
+      aria-label="Sair da conta"
+      title="Sair"
       className={cn(
-        compact ? 'size-9 rounded-xl' : 'h-11 rounded-xl px-4 font-semibold',
+        'inline-flex items-center gap-2 rounded-lg text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+        compact ? 'size-8 justify-center' : 'h-9 border border-border px-3 text-ink hover:bg-background',
         className,
       )}
     >
       {pending ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
-      {compact ? null : <span>{label}</span>}
-    </Button>
+      {compact ? null : 'Sair'}
+    </button>
   )
 }

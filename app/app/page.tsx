@@ -1,171 +1,310 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, Link2, Plus, Send } from 'lucide-react'
-import { BalanceCard } from '@/components/app/balance-card'
-import { CopyButton } from '@/components/app/copy-button'
-import { MonthSummary } from '@/components/app/month-summary'
+import { and, eq, sql } from 'drizzle-orm'
+import {
+  ArrowRight,
+  BookOpen,
+  KeyRound,
+  Plus,
+  Radio,
+  Webhook,
+} from 'lucide-react'
+import { PaymentsTable } from '@/components/app/payments-table'
 import { PageHeader } from '@/components/app/page-header'
-import { TransactionRowItem } from '@/components/app/transaction-row'
+import { BarChart } from '@/components/pay/bar-chart'
+import { CodeBlock } from '@/components/pay/code-block'
+import { CopyButton } from '@/components/pay/copy-button'
+import { StatusDot } from '@/components/pay/status-badge'
 import { buttonVariants } from '@/components/ui/button'
-import { requireAccount } from '@/lib/paguei/account'
-import {
-  firstName,
-  formatDateLong,
-  formatKz,
-  greeting,
-} from '@/lib/paguei/format'
-import {
-  getLinksForUser,
-  getMonthTotals,
-  getTransactions,
-} from '@/lib/paguei/queries'
+import { db } from '@/lib/db'
+import { webhookEndpoints } from '@/lib/db/schema'
+import { isMomenuConfigured } from '@/lib/momenu/client'
+import { requireAccount } from '@/lib/pay/account'
+import { formatDateLong, formatKz, greeting } from '@/lib/pay/format'
+import { listLinksForUser } from '@/lib/pay/links'
+import { listPaymentsForUser } from '@/lib/pay/payments'
+import { getBaseUrl } from '@/lib/pay/url'
+import { getOverviewStats } from '@/lib/pay/usage'
 import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'Visão geral',
 }
 
-export default async function DashboardPage() {
-  const account = await requireAccount()
+function Stat({
+  label,
+  value,
+  hint,
+  dot,
+}: {
+  label: string
+  value: string
+  hint?: string
+  dot: string
+}) {
+  return (
+    <div className="panel p-4 sm:p-5">
+      <p className="flex items-center gap-2">
+        <span aria-hidden="true" className={cn('size-2 rounded-full', dot)} />
+        <span className="label-mono text-muted-foreground">{label}</span>
+      </p>
+      <p className="mt-2 font-display text-[1.65rem] leading-none font-extrabold tracking-[-0.04em] tabular-nums text-ink sm:text-[1.9rem]">
+        {value}
+      </p>
+      {hint ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+    </div>
+  )
+}
+
+export default async function OverviewPage() {
+  const [account, baseUrl] = await Promise.all([requireAccount(), getBaseUrl()])
   const userId = account.user.id
 
-  const [recent, totals, links] = await Promise.all([
-    getTransactions(userId, { limit: 5 }),
-    getMonthTotals(userId),
-    getLinksForUser(userId),
+  const [stats, recent, links, webhookRows] = await Promise.all([
+    getOverviewStats(userId),
+    listPaymentsForUser(userId, { limit: 6 }),
+    listLinksForUser(userId),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(webhookEndpoints)
+      .where(and(eq(webhookEndpoints.userId, userId), eq(webhookEndpoints.status, 'active'))),
   ])
 
-  const activeLinks = links.filter((link) => link.status === 'active').slice(0, 3)
-  const todayLabel = formatDateLong(new Date())
+  const activeWebhooks = Number(webhookRows[0]?.count ?? 0)
+  const primaryKey = account.keys.find((key) => key.status === 'active') ?? account.keys[0]
+  const engineReady = isMomenuConfigured()
+  const activeLinks = links.filter((link) => link.status === 'active').slice(0, 4)
+
+  const curlSnippet = `curl -X POST ${baseUrl}/api/v1/payments \\
+  -H "Authorization: Bearer sk_live_..." \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "amount": 2500,
+    "method": "mcx",
+    "phone": "923456789",
+    "description": "Consultoria"
+  }'`
 
   return (
     <div className="flex flex-col gap-6 lg:gap-7">
       <PageHeader
-        eyebrow={todayLabel}
-        title={`${greeting()}, ${firstName(account.user.name)}.`}
-        description="Aqui está o teu dinheiro em movimento."
+        eyebrow={formatDateLong(new Date())}
+        title={`${greeting()}, ${account.merchant.name}.`}
+        description="Receba pagamentos em Kwanzas com liquidação imediata na sua conta. Integra por API, cobrança, checkout embutido ou MCP."
         action={
-          <Link
-            href="/app/transferir"
-            className={cn(
-              buttonVariants({ size: 'lg' }),
-              'h-11 gap-2 rounded-full px-5 text-sm font-semibold',
-            )}
-          >
-            <Send className="size-4" />
-            Nova transferência
-          </Link>
+          <>
+            <Link
+              href="/app/pagamentos/novo"
+              className={cn(buttonVariants({ variant: 'outline' }), 'h-10 gap-2 px-4')}
+            >
+              <Plus className="size-4" />
+              <span className="hidden sm:inline">Novo pagamento</span>
+              <span className="sm:hidden">Pagar</span>
+            </Link>
+            <Link href="/app/cobrancas" className={cn(buttonVariants(), 'h-10 gap-2 px-4')}>
+              <Plus className="size-4" />
+              Nova cobrança
+            </Link>
+          </>
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:gap-5">
-        <BalanceCard
-          balanceCents={Number(account.wallet.balanceCents)}
-          tag={account.profile.tag}
+      <section aria-label="Resumo do mês" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat
+          dot="bg-money"
+          label="Recebido este mês"
+          value={formatKz(stats.monthPaidCents)}
+          hint={`${stats.monthPaidCount} ${stats.monthPaidCount === 1 ? 'pagamento pago' : 'pagamentos pagos'}`}
         />
-        <MonthSummary
-          inCents={totals.inCents}
-          outCents={totals.outCents}
-          count={totals.count}
+        <Stat
+          dot="bg-brand"
+          label="Pagamentos este mês"
+          value={String(stats.monthTotalCount)}
+          hint="Criados por API, cobrança ou painel"
         />
+        <Stat
+          dot="bg-warning"
+          label="Pendentes"
+          value={String(stats.pendingCount)}
+          hint="À espera de confirmação do cliente"
+        />
+        <Stat
+          dot="bg-sun"
+          label="Taxa de sucesso"
+          value={`${stats.successRate}%`}
+          hint={`${stats.failedCount} falhados no total`}
+        />
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.55fr_1fr]">
+        <section className="panel p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+                Volume recebido
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Últimos 14 dias · valores pagos</p>
+            </div>
+            <span className="rounded-md bg-money-soft px-2 py-1 font-mono text-[0.65rem] tracking-wide text-money uppercase">
+              AOA
+            </span>
+          </div>
+          <div className="mt-5">
+            <BarChart
+              data={stats.daily.map((point) => ({
+                label: point.label,
+                value: point.value,
+                secondary: point.secondary,
+              }))}
+              tone="money"
+              formatValue={(value) => formatKz(value)}
+              emptyLabel="Os pagamentos confirmados aparecem aqui"
+            />
+          </div>
+        </section>
+
+        <section className="panel-dark flex flex-col p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-paper">
+              Estado da integração
+            </h2>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/15 px-2.5 py-0.5 font-mono text-[0.62rem] tracking-wide text-paper/70 uppercase">
+              <StatusDot tone={engineReady ? 'ok' : 'warn'} />
+              {engineReady ? 'Operacional' : 'Motor pendente'}
+            </span>
+          </div>
+
+          <ul className="mt-5 flex flex-col divide-y divide-paper/10">
+            <li className="flex items-center justify-between gap-3 py-3">
+              <span className="flex min-w-0 items-center gap-2.5 text-sm text-paper/75">
+                <KeyRound className="size-4 shrink-0 text-paper/50" />
+                Chave secreta
+              </span>
+              <span className="flex items-center gap-1">
+                <code className="font-mono text-xs text-paper">
+                  sk_live_••••{primaryKey?.lastFour ?? '••••'}
+                </code>
+                {primaryKey ? (
+                  <CopyButton
+                    value={primaryKey.secretKey}
+                    ariaLabel="Copiar chave secreta"
+                    className="text-paper/50 hover:border-paper/20 hover:bg-paper/10 hover:text-paper"
+                  />
+                ) : null}
+              </span>
+            </li>
+            <li className="flex items-center justify-between gap-3 py-3">
+              <span className="flex items-center gap-2.5 text-sm text-paper/75">
+                <Webhook className="size-4 text-paper/50" />
+                Endpoints de webhook
+              </span>
+              <span className="font-mono text-xs text-paper">
+                {activeWebhooks} {activeWebhooks === 1 ? 'ativo' : 'ativos'}
+              </span>
+            </li>
+            <li className="flex items-center justify-between gap-3 py-3">
+              <span className="flex items-center gap-2.5 text-sm text-paper/75">
+                <Radio className="size-4 text-paper/50" />
+                Motor Multicaixa
+              </span>
+              <span className="font-mono text-xs text-paper">
+                {engineReady ? 'MoMenu ligado' : 'Sem chave MoMenu'}
+              </span>
+            </li>
+          </ul>
+
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <Link
+              href="/app/desenvolvedores"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-sun px-3 text-sm font-bold text-ink shadow-[0_3px_0_0_rgba(0,0,0,0.35)] transition-all hover:bg-sun active:translate-y-[2px] active:shadow-none focus-visible:ring-3 focus-visible:ring-paper/40 focus-visible:outline-none"
+            >
+              <KeyRound className="size-4" />
+              Chaves & API
+            </Link>
+            <Link
+              href="/docs"
+              target="_blank"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-paper/20 px-3 text-sm font-semibold text-paper transition-colors hover:bg-paper/10 focus-visible:ring-3 focus-visible:ring-paper/40 focus-visible:outline-none"
+            >
+              <BookOpen className="size-4" />
+              Documentação
+            </Link>
+          </div>
+        </section>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:gap-5">
-        <section className="rounded-[1.6rem] border border-border bg-surface p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-xl font-bold tracking-[-0.025em] text-ink">
-              Últimos movimentos
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.55fr_1fr]">
+        <section>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+              Pagamentos recentes
             </h2>
             <Link
-              href="/app/atividade"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-ink transition-colors hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              href="/app/pagamentos"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
-              Ver extrato
+              Ver todos
               <ArrowRight className="size-4" />
             </Link>
           </div>
-
-          {recent.length > 0 ? (
-            <div className="mt-2 divide-y divide-border">
-              {recent.map((transaction) => (
-                <TransactionRowItem key={transaction.id} transaction={transaction} />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-5 rounded-2xl border border-dashed border-border bg-background/60 p-6 text-center">
-              <p className="font-medium text-ink">Ainda não há movimentos.</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Faz a tua primeira transferência para começares a ver o teu
-                extrato aqui.
-              </p>
-            </div>
-          )}
+          <PaymentsTable payments={recent} />
         </section>
 
-        <section className="flex flex-col rounded-[1.6rem] border border-border bg-surface p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-xl font-bold tracking-[-0.025em] text-ink">
-              Links de pagamento
+        <div className="flex flex-col gap-4">
+          <section className="panel p-5">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+              Primeira chamada
             </h2>
-            <Link
-              href="/app/receber"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-ink transition-colors hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              Gerir
-              <ArrowRight className="size-4" />
-            </Link>
-          </div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Usa a chave secreta da tua conta para criar um pagamento Multicaixa Express.
+            </p>
+            <CodeBlock code={curlSnippet} title="POST /api/v1/payments" className="mt-3" />
+          </section>
 
-          {activeLinks.length > 0 ? (
-            <ul className="mt-4 flex flex-col gap-3">
-              {activeLinks.map((link) => (
-                <li
-                  key={link.id}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-background/50 p-3"
-                >
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gold text-gold-foreground">
-                    <Link2 className="size-4" strokeWidth={2.4} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{link.title}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {link.amountCents != null
-                        ? formatKz(link.amountCents)
-                        : 'Valor livre'}
-                    </p>
-                  </div>
-                  <CopyButton
-                    absolutePath={`/pagar/${link.slug}`}
-                    iconOnly
-                    ariaLabel={`Copiar link de ${link.title}`}
-                    label="Copiar"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="rounded-lg text-muted-foreground hover:text-ink"
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-4 flex flex-1 flex-col items-start rounded-2xl border border-dashed border-border bg-background/60 p-5">
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-accent text-ink">
-                <Link2 className="size-[18px]" />
-              </span>
-              <p className="mt-3 font-medium text-ink">Ainda sem links ativos.</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Cria um link com valor fixo ou livre, partilha e recebe assim que
-                o pagamento entrar.
-              </p>
+          <section className="panel p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+                Cobranças ativas
+              </h2>
               <Link
-                href="/app/receber"
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-brand underline decoration-brand/40 decoration-2 underline-offset-4 hover:decoration-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                href="/app/cobrancas"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <Plus className="size-4" />
-                Criar o meu primeiro link
+                Gerir
+                <ArrowRight className="size-4" />
               </Link>
             </div>
-          )}
-        </section>
+            {activeLinks.length > 0 ? (
+              <ul className="mt-3 flex flex-col gap-2">
+                {activeLinks.map((link) => (
+                  <li
+                    key={link.id}
+                    className="flex items-center gap-3 rounded-lg border border-border bg-background/50 px-3 py-2.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-ink">{link.title}</p>
+                      <p className="mt-0.5 truncate font-mono text-[0.68rem] text-muted-foreground">
+                        /pagar/{link.slug}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                      {link.amountCents != null ? formatKz(Number(link.amountCents)) : 'Livre'}
+                    </span>
+                    <CopyButton
+                      value={`${baseUrl}/pagar/${link.slug}`}
+                      ariaLabel={`Copiar link de ${link.title}`}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 rounded-lg border border-dashed border-border bg-background/60 px-4 py-5 text-sm text-muted-foreground">
+                Cria uma cobrança para partilhares um link de pagamento ou embutir o checkout no teu
+                site.
+              </p>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   )

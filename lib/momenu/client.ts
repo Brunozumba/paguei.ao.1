@@ -1,6 +1,6 @@
 import { localPhone } from '@/lib/momenu/phone'
 
-const MOMENU_BASE_URL = 'https://api.momenu.online'
+const MOMENU_BASE_URL = process.env.MOMENU_BASE_URL?.trim() || 'https://api.momenu.online'
 const REQUEST_TIMEOUT_MS = 20_000
 
 export type MomenuErrorKind = 'config' | 'provider' | 'unknown'
@@ -17,6 +17,11 @@ export type CreateMomenuPaymentInput = {
   amountCents: number
   phone: string
   productName: string
+  merchantReference?: string | null
+  customer?: {
+    name?: string | null
+    nif?: string | null
+  }
 }
 
 export type CreatedMomenuPayment =
@@ -59,6 +64,9 @@ const CONFIG_CODES = new Set([
   'EMAIL_VERIFICATION_REQUIRED',
   'GENERATED_API_KEY_REQUIRED',
 ])
+
+const ENGINE_REJECTED_MESSAGE =
+  'O motor MoMenu recusou o pagamento (invalid_client). Confirma no painel MoMenu que a conta está activa para receber pagamentos e que a chave de API está correcta.'
 
 const ERROR_MESSAGES: Record<string, string> = {
   BELOW_MINIMUM: 'O valor mínimo é Kz 100,00.',
@@ -154,11 +162,19 @@ function errorFromResponse(
   body: JsonObject | null,
 ): MomenuRequestError {
   const code = body ? asString(body.code) : null
+  const providerError = body ? asString(body.error) : null
   console.error(`[momenu] ${scope} failed`, {
     status,
     code,
-    error: body ? asString(body.error) : null,
+    error: providerError,
   })
+
+  // MoMenu rejects payment creation with invalid_client when the merchant
+  // account is not enabled to receive payments (gateway client missing), so
+  // the generic "try again" message would hide an account-side fix.
+  if (providerError === 'invalid_client') {
+    return { ok: false, kind: 'config', code: 'INVALID_CLIENT', message: ENGINE_REJECTED_MESSAGE }
+  }
 
   const mapped =
     (code && ERROR_MESSAGES[code]) ||
@@ -211,6 +227,19 @@ function buildProductBody(input: CreateMomenuPaymentInput) {
   }
 }
 
+function buildCustomer(input: CreateMomenuPaymentInput) {
+  const customer: Record<string, string> = { phone: localPhone(input.phone) }
+  const name = input.customer?.name?.trim()
+  const nif = input.customer?.nif?.trim()
+  // MoMenu only prints a named customer when a real NIF is present;
+  // otherwise the invoice is issued to Consumidor Final.
+  if (name && nif && nif !== '999999999') {
+    customer.name = name.slice(0, 120)
+    customer.nif = nif
+  }
+  return customer
+}
+
 export async function createMomenuMcxPayment(
   input: CreateMomenuPaymentInput,
 ): Promise<CreatedMomenuPayment> {
@@ -224,9 +253,9 @@ export async function createMomenuMcxPayment(
     body: JSON.stringify({
       paymentInfo: { amount, phoneNumber: input.phone },
       products: [product],
-      customer: { phone: localPhone(input.phone) },
+      customer: buildCustomer(input),
       instantWithdraw: true,
-      merchantReferenceId: input.paymentId,
+      merchantReferenceId: (input.merchantReference ?? input.paymentId).slice(0, 200),
       externalReference: input.paymentId,
     }),
   })
@@ -329,9 +358,9 @@ export async function createMomenuReferencePayment(
     body: JSON.stringify({
       paymentInfo: { amount },
       products: [product],
-      customer: { phone: localPhone(input.phone) },
+      customer: buildCustomer(input),
       instantWithdraw: true,
-      merchantReferenceId: input.paymentId,
+      merchantReferenceId: (input.merchantReference ?? input.paymentId).slice(0, 200),
       externalReference: input.paymentId,
     }),
   })

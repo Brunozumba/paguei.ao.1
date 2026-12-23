@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -60,135 +61,165 @@ export const verification = pgTable('verification', {
   updatedAt: timestamp('updatedAt').defaultNow(),
 })
 
-export const profiles = pgTable('profiles', {
-  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
-  userId: text('userId').notNull().unique(),
-  tag: text('tag').notNull().unique(),
-  phone: text('phone'),
-  createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
-})
-
-export const wallets = pgTable('wallets', {
-  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
-  userId: text('userId').notNull().unique(),
-  balanceCents: bigint('balanceCents', { mode: 'number' }).notNull().default(0),
-  currency: text('currency').notNull().default('AOA'),
-  createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
-})
-
-export const transfers = pgTable(
-  'transfers',
+export const merchants = pgTable(
+  'pay_merchants',
   {
-    id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
-    senderUserId: text('senderUserId').notNull(),
-    recipientUserId: text('recipientUserId'),
-    recipientName: text('recipientName').notNull(),
-    recipientTag: text('recipientTag').notNull(),
-    recipientKind: text('recipientKind').notNull(),
-    amountCents: bigint('amountCents', { mode: 'number' }).notNull(),
-    note: text('note'),
-    reference: text('reference').notNull().unique(),
-    idempotencyKey: text('idempotencyKey').notNull(),
+    id: text('id').primaryKey(),
+    userId: text('userId').notNull(),
+    name: text('name').notNull(),
+    handle: text('handle').notNull(),
+    phone: text('phone'),
+    website: text('website'),
     createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('transfers_sender_idempotency_idx').on(
-      table.senderUserId,
-      table.idempotencyKey,
-    ),
-    index('transfers_sender_created_idx').on(table.senderUserId, table.createdAt),
+    uniqueIndex('pay_merchants_user_idx').on(table.userId),
+    uniqueIndex('pay_merchants_handle_idx').on(table.handle),
   ],
 )
 
-export const transactions = pgTable(
-  'transactions',
+export const apiKeys = pgTable(
+  'pay_api_keys',
   {
-    id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+    id: text('id').primaryKey(),
     userId: text('userId').notNull(),
-    walletId: text('walletId').notNull(),
-    type: text('type').notNull(),
-    direction: text('direction').notNull(),
-    amountCents: bigint('amountCents', { mode: 'number' }).notNull(),
-    description: text('description').notNull(),
-    counterpartyName: text('counterpartyName'),
-    counterpartyTag: text('counterpartyTag'),
-    reference: text('reference').notNull(),
-    transferId: text('transferId'),
-    paymentLinkId: text('paymentLinkId'),
-    idempotencyKey: text('idempotencyKey'),
+    name: text('name').notNull(),
+    secretKey: text('secretKey').notNull(),
+    publishableKey: text('publishableKey').notNull(),
+    lastFour: text('lastFour').notNull(),
+    status: text('status').notNull().default('active'),
+    lastUsedAt: timestamp('lastUsedAt', { withTimezone: true }),
     createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index('transactions_user_created_idx').on(table.userId, table.createdAt),
-    uniqueIndex('transactions_user_idempotency_idx')
-      .on(table.userId, table.idempotencyKey)
-      .where(sql`"idempotencyKey" IS NOT NULL`),
+    uniqueIndex('pay_api_keys_secret_idx').on(table.secretKey),
+    uniqueIndex('pay_api_keys_publishable_idx').on(table.publishableKey),
+    index('pay_api_keys_user_idx').on(table.userId, table.createdAt),
   ],
 )
 
-export const paymentLinks = pgTable(
-  'payment_links',
+export const payLinks = pgTable(
+  'pay_links',
   {
-    id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+    id: text('id').primaryKey(),
     userId: text('userId').notNull(),
-    slug: text('slug').notNull().unique(),
+    slug: text('slug').notNull(),
     title: text('title').notNull(),
     description: text('description'),
     amountCents: bigint('amountCents', { mode: 'number' }),
     status: text('status').notNull().default('active'),
-    paidAt: timestamp('paidAt', { withTimezone: true }),
-    paidByUserId: text('paidByUserId'),
-    paidByName: text('paidByName'),
-    paidByTag: text('paidByTag'),
-    paidAmountCents: bigint('paidAmountCents', { mode: 'number' }),
-    paymentReference: text('paymentReference'),
     createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('payment_links_user_created_idx').on(table.userId, table.createdAt)],
+  (table) => [
+    uniqueIndex('pay_links_slug_idx').on(table.slug),
+    index('pay_links_user_idx').on(table.userId, table.createdAt),
+  ],
 )
 
-export const momenuPayments = pgTable(
-  'momenu_payments',
+export const payPayments = pgTable(
+  'pay_payments',
   {
-    id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+    id: text('id').primaryKey(),
     userId: text('userId').notNull(),
-    kind: text('kind').notNull(),
-    paymentLinkId: text('paymentLinkId'),
+    linkId: text('linkId'),
+    apiKeyId: text('apiKeyId'),
+    source: text('source').notNull().default('dashboard'),
     method: text('method').notNull(),
     status: text('status').notNull().default('pending'),
     amountCents: bigint('amountCents', { mode: 'number' }).notNull(),
+    description: text('description').notNull(),
+    reference: text('reference'),
     phoneNumber: text('phoneNumber').notNull(),
-    payerName: text('payerName'),
-    payerUserId: text('payerUserId'),
-    idempotencyKey: text('idempotencyKey').notNull(),
-    transactionId: text('transactionId'),
-    operationId: text('operationId'),
+    customerName: text('customerName'),
+    customerNif: text('customerNif'),
+    customerEmail: text('customerEmail'),
+    metadata: text('metadata'),
+    idempotencyKey: text('idempotencyKey'),
+    momenuTransactionId: text('momenuTransactionId'),
+    momenuOperationId: text('momenuOperationId'),
     referenceNumber: text('referenceNumber'),
     entity: text('entity'),
     dueDate: text('dueDate'),
     invoiceUrl: text('invoiceUrl'),
     failureReason: text('failureReason'),
+    paidAt: timestamp('paidAt', { withTimezone: true }),
     createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
-    paidAt: timestamp('paidAt', { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex('momenu_payments_user_idempotency_idx').on(table.userId, table.idempotencyKey),
-    uniqueIndex('momenu_payments_transaction_idx')
-      .on(table.transactionId)
-      .where(sql`"transactionId" IS NOT NULL`),
-    index('momenu_payments_link_created_idx').on(table.paymentLinkId, table.createdAt),
-    index('momenu_payments_user_created_idx').on(table.userId, table.createdAt),
+    uniqueIndex('pay_payments_user_idempotency_idx')
+      .on(table.userId, table.idempotencyKey)
+      .where(sql`"idempotencyKey" IS NOT NULL`),
+    uniqueIndex('pay_payments_momenu_tx_idx')
+      .on(table.momenuTransactionId)
+      .where(sql`"momenuTransactionId" IS NOT NULL`),
+    index('pay_payments_user_created_idx').on(table.userId, table.createdAt),
+    index('pay_payments_link_idx').on(table.linkId, table.createdAt),
   ],
 )
 
-export const momenuWebhookEvents = pgTable('momenu_webhook_events', {
+export const webhookEndpoints = pgTable(
+  'pay_webhook_endpoints',
+  {
+    id: text('id').primaryKey(),
+    userId: text('userId').notNull(),
+    url: text('url').notNull(),
+    description: text('description'),
+    secret: text('secret').notNull(),
+    events: text('events').notNull(),
+    status: text('status').notNull().default('active'),
+    createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('pay_webhooks_user_idx').on(table.userId, table.createdAt)],
+)
+
+export const webhookDeliveries = pgTable(
+  'pay_webhook_deliveries',
+  {
+    id: text('id').primaryKey(),
+    endpointId: text('endpointId').notNull(),
+    userId: text('userId').notNull(),
+    eventId: text('eventId').notNull(),
+    event: text('event').notNull(),
+    url: text('url').notNull(),
+    payload: text('payload').notNull(),
+    statusCode: integer('statusCode'),
+    success: boolean('success').notNull().default(false),
+    error: text('error'),
+    durationMs: integer('durationMs'),
+    attempts: integer('attempts').notNull().default(1),
+    createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('pay_webhook_deliveries_user_idx').on(table.userId, table.createdAt),
+    index('pay_webhook_deliveries_endpoint_idx').on(table.endpointId, table.createdAt),
+  ],
+)
+
+export const apiRequests = pgTable(
+  'pay_api_requests',
+  {
+    id: text('id').primaryKey(),
+    userId: text('userId').notNull(),
+    apiKeyId: text('apiKeyId'),
+    source: text('source').notNull().default('api'),
+    method: text('method').notNull(),
+    path: text('path').notNull(),
+    status: integer('status').notNull(),
+    durationMs: integer('durationMs').notNull().default(0),
+    createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('pay_api_requests_user_idx').on(table.userId, table.createdAt)],
+)
+
+export const inboundEvents = pgTable('pay_inbound_events', {
   id: text('id').primaryKey(),
   event: text('event').notNull(),
-  transactionId: text('transactionId'),
   paymentId: text('paymentId'),
+  transactionId: text('transactionId'),
   payload: text('payload').notNull(),
   receivedAt: timestamp('receivedAt', { withTimezone: true }).notNull().defaultNow(),
 })
