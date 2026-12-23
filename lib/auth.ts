@@ -4,7 +4,9 @@ import { db } from '@/lib/db'
 import * as schema from '@/lib/db/schema'
 import { provisionMerchant } from '@/lib/pay/provision'
 
-const devOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? 'http://localhost:3000')
+const devOrigins = (
+  process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? 'http://localhost:3000,http://127.0.0.1:3000'
+)
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean)
@@ -41,6 +43,21 @@ const baseURL =
       ? `https://${process.env.VERCEL_URL}`
       : undefined)
 
+// The v0 preview proxy forwards to localhost:3000 and reports the public
+// preview hostname in x-forwarded-host. Only these v0-owned hosts (and only in
+// development) are derived per request, so the preview origin passes the CSRF
+// origin check while any other origin stays rejected.
+const V0_PREVIEW_HOST_SUFFIXES = ['.v0.build', '.v0.dev', '.vercel.run', '.vusercontent.net']
+
+function v0PreviewOrigin(request?: Request): string | null {
+  const forwardedHost = request?.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
+  if (!forwardedHost) return null
+  const hostname = forwardedHost.replace(/:\d+$/, '').toLowerCase()
+  if (!V0_PREVIEW_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix))) return null
+  const forwardedProto = request?.headers.get('x-forwarded-proto')?.split(',')[0]?.trim()
+  return `${forwardedProto === 'http' ? 'http' : 'https'}://${forwardedHost}`
+}
+
 const trustedOrigins = Array.from(
   new Set([
     ...devOrigins,
@@ -49,6 +66,11 @@ const trustedOrigins = Array.from(
     ...(baseURL ? [baseURL] : []),
   ]),
 )
+
+async function resolveTrustedOrigins(request?: Request): Promise<string[]> {
+  const extra = process.env.NODE_ENV === 'development' ? v0PreviewOrigin(request) : null
+  return extra ? [...trustedOrigins, extra] : trustedOrigins
+}
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -93,7 +115,7 @@ export const auth = betterAuth({
     },
   },
   ...(baseURL ? { baseURL } : {}),
-  trustedOrigins,
+  trustedOrigins: resolveTrustedOrigins,
   ...(process.env.NODE_ENV === 'development'
     ? {
         advanced: {
