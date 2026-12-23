@@ -65,6 +65,9 @@ const CONFIG_CODES = new Set([
   'GENERATED_API_KEY_REQUIRED',
 ])
 
+const ENGINE_REJECTED_MESSAGE =
+  'O motor MoMenu recusou o pagamento (invalid_client). Confirma no painel MoMenu que a conta está activa para receber pagamentos e que a chave de API está correcta.'
+
 const ERROR_MESSAGES: Record<string, string> = {
   BELOW_MINIMUM: 'O valor mínimo é Kz 100,00.',
   INVALID_AMOUNT: 'Valor inválido. Usa um valor em Kwanzas.',
@@ -159,11 +162,19 @@ function errorFromResponse(
   body: JsonObject | null,
 ): MomenuRequestError {
   const code = body ? asString(body.code) : null
+  const providerError = body ? asString(body.error) : null
   console.error(`[momenu] ${scope} failed`, {
     status,
     code,
-    error: body ? asString(body.error) : null,
+    error: providerError,
   })
+
+  // MoMenu rejects payment creation with invalid_client when the merchant
+  // account is not enabled to receive payments (gateway client missing), so
+  // the generic "try again" message would hide an account-side fix.
+  if (providerError === 'invalid_client') {
+    return { ok: false, kind: 'config', code: 'INVALID_CLIENT', message: ENGINE_REJECTED_MESSAGE }
+  }
 
   const mapped =
     (code && ERROR_MESSAGES[code]) ||
