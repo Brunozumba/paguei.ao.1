@@ -1,6 +1,7 @@
+import { cache } from 'react'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { payLinks, payPayments } from '@/lib/db/schema'
+import { merchants, payLinks, payPayments } from '@/lib/db/schema'
 import { generateLinkId, generateLinkSlug } from './ids'
 import type { LinkApiObject } from './types'
 
@@ -50,10 +51,23 @@ export async function createLinkForUser(
   throw new Error('link_create_failed')
 }
 
-export async function getLinkBySlug(slug: string): Promise<LinkRow | null> {
+export const getLinkBySlug = cache(async (slug: string): Promise<LinkRow | null> => {
   const [row] = await db.select().from(payLinks).where(eq(payLinks.slug, slug)).limit(1)
   return row ?? null
-}
+})
+
+export const getCheckoutLink = cache(
+  async (slug: string): Promise<{ link: LinkRow; merchantName: string } | null> => {
+    const [row] = await db
+      .select({ link: payLinks, merchantName: merchants.name })
+      .from(payLinks)
+      .leftJoin(merchants, eq(merchants.userId, payLinks.userId))
+      .where(eq(payLinks.slug, slug))
+      .limit(1)
+    if (!row) return null
+    return { link: row.link, merchantName: row.merchantName ?? 'Paguei' }
+  },
+)
 
 export async function getLinkForUser(userId: string, linkId: string): Promise<LinkRow | null> {
   const [row] = await db

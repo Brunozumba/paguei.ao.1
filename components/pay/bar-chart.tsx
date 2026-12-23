@@ -24,7 +24,7 @@ export function BarChart({
 
   if (!hasData) {
     return (
-      <div className="flex h-36 items-center justify-center rounded-lg border border-dashed border-border bg-background/60">
+      <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-input bg-stage/40">
         <p className="text-sm text-muted-foreground">{emptyLabel}</p>
       </div>
     )

@@ -1,17 +1,11 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Bricolage_Grotesque, Geist, Geist_Mono } from 'next/font/google'
+import { Bricolage_Grotesque, Geist } from 'next/font/google'
 import './globals.css'
 
 const sansFont = Geist({
   subsets: ['latin'],
   variable: '--font-geist-sans',
-  display: 'swap',
-})
-
-const monoFont = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
   display: 'swap',
 })
 
@@ -82,7 +76,7 @@ export default function RootLayout({
   return (
     <html lang="pt-AO" className="bg-background">
       <body
-        className={`${sansFont.variable} ${monoFont.variable} ${displayFont.variable} bg-background font-sans text-foreground antialiased`}
+        className={`${sansFont.variable} ${displayFont.variable} bg-background font-sans text-foreground antialiased`}
       >
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

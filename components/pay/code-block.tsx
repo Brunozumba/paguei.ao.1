@@ -18,7 +18,7 @@ export function CodeBlock({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-xl border',
+        'min-w-0 overflow-hidden rounded-xl border',
         dark ? 'border-ink/80 bg-ink text-paper' : 'border-border bg-surface text-ink',
         className,
       )}

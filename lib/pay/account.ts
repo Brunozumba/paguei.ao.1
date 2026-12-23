@@ -22,9 +22,9 @@ export type Account = {
   keys: ApiKeyRow[]
 }
 
-export async function getOptionalSession() {
+export const getOptionalSession = cache(async () => {
   return auth.api.getSession({ headers: await headers() })
-}
+})
 
 export const requireAccount = cache(async (): Promise<Account> => {
   const session = await getOptionalSession()

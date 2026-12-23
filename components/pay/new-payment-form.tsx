@@ -124,7 +124,7 @@ export function NewPaymentForm() {
             placeholder="Ex.: 5.000,00"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-            className="h-11 rounded-lg bg-surface px-3 text-base md:text-base"
+            className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
             required
             disabled={pending}
           />
@@ -141,7 +141,7 @@ export function NewPaymentForm() {
             placeholder="923 456 789"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
-            className="h-11 rounded-lg bg-surface px-3 text-base md:text-base"
+            className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
             required
             disabled={pending}
           />
@@ -158,7 +158,7 @@ export function NewPaymentForm() {
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           maxLength={160}
-          className="h-11 rounded-lg bg-surface px-3 text-base md:text-base"
+          className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
           disabled={pending}
         />
         <p className="text-xs text-muted-foreground">Aparece na fatura e no extrato do pagamento.</p>
@@ -174,7 +174,7 @@ export function NewPaymentForm() {
             value={customerName}
             onChange={(event) => setCustomerName(event.target.value)}
             maxLength={120}
-            className="h-11 rounded-lg bg-surface px-3 text-base md:text-base"
+            className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
             disabled={pending}
           />
         </div>
@@ -187,7 +187,7 @@ export function NewPaymentForm() {
             value={customerNif}
             onChange={(event) => setCustomerNif(event.target.value)}
             maxLength={20}
-            className="h-11 rounded-lg bg-surface px-3 text-base md:text-base"
+            className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
             disabled={pending || !customerName.trim()}
           />
           <p className="text-xs text-muted-foreground">
@@ -200,7 +200,7 @@ export function NewPaymentForm() {
         <p className="text-xs text-muted-foreground">
           Este pagamento aparece como origem <span className="font-mono">dashboard</span>.
         </p>
-        <Button type="submit" disabled={pending} className="h-11 rounded-lg px-5 text-sm font-semibold">
+        <Button type="submit" disabled={pending} className="h-11 px-6 text-sm font-bold">
           {pending ? (
             <>
               <Loader2 className="size-4 animate-spin" />

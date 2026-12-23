@@ -38,9 +38,11 @@ export default async function LinksPage() {
         description="Cria links de pagamento com checkout alojado ou embutido por iframe. Cada cobrança aceita Multicaixa Express e referência bancária, e pode ser paga várias vezes."
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr] lg:items-start">
-        <section className="rounded-xl border border-border bg-surface p-5 lg:sticky lg:top-6">
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Nova cobrança</h2>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,360px)_1fr] lg:items-start">
+        <section className="panel p-5 lg:sticky lg:top-6">
+          <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+            Nova cobrança
+          </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Com valor fixo ou valor livre escolhido pelo cliente no checkout.
           </p>
@@ -53,8 +55,8 @@ export default async function LinksPage() {
           {serialized.length > 0 ? (
             serialized.map((link) => <LinkCard key={link.id} link={link} baseUrl={baseUrl} />)
           ) : (
-            <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
-              <p className="font-medium text-ink">Ainda sem cobranças.</p>
+            <div className="rounded-2xl border border-dashed border-input bg-surface p-8 text-center">
+              <p className="font-display text-lg font-extrabold text-ink">Ainda sem cobranças.</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Cria a tua primeira cobrança para teres um link de checkout e um snippet de iframe.
               </p>

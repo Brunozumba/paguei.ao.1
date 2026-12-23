@@ -57,7 +57,7 @@ export function ApiKeyCard({ apiKey, canRevoke }: { apiKey: ApiKeyView; canRevok
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="inline-flex size-9 items-center justify-center rounded-lg bg-ink text-paper">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink text-paper">
             <KeyRound className="size-4" />
           </span>
           <div>
@@ -82,7 +82,7 @@ export function ApiKeyCard({ apiKey, canRevoke }: { apiKey: ApiKeyView; canRevok
       <dl className="mt-4 flex flex-col gap-3">
         <div>
           <dt className="label-mono text-muted-foreground">Chave secreta</dt>
-          <dd className="mt-1.5 flex items-center gap-2 rounded-lg border border-border bg-background/70 px-3 py-2">
+          <dd className="mt-1.5 flex items-center gap-2 rounded-xl border border-border bg-stage/50 px-3 py-2">
             <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">
               {revealed ? apiKey.secretKey : mask(apiKey.secretKey)}
             </code>
@@ -100,7 +100,7 @@ export function ApiKeyCard({ apiKey, canRevoke }: { apiKey: ApiKeyView; canRevok
         </div>
         <div>
           <dt className="label-mono text-muted-foreground">Chave publicável</dt>
-          <dd className="mt-1.5 flex items-center gap-2 rounded-lg border border-border bg-background/70 px-3 py-2">
+          <dd className="mt-1.5 flex items-center gap-2 rounded-xl border border-border bg-stage/50 px-3 py-2">
             <code className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
               {apiKey.publishableKey}
             </code>
@@ -124,7 +124,7 @@ export function ApiKeyCard({ apiKey, canRevoke }: { apiKey: ApiKeyView; canRevok
               variant="ghost"
               onClick={revoke}
               disabled={busy}
-              className="h-8 shrink-0 gap-1.5 rounded-lg text-xs text-destructive hover:bg-destructive/10"
+              className="h-8 shrink-0 gap-1.5 px-3 text-xs text-destructive hover:bg-destructive/10"
             >
               {busy ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldOff className="size-3.5" />}
               Desativar
@@ -172,9 +172,9 @@ export function CreateApiKeyForm() {
         maxLength={60}
         required
         disabled={pending}
-        className="h-10 flex-1 rounded-lg bg-background px-3 text-base md:text-base"
+        className="h-10 flex-1 rounded-xl bg-surface px-3 text-base md:text-base"
       />
-      <Button type="submit" disabled={pending} className="h-10 gap-1.5 rounded-lg px-4 text-sm">
+      <Button type="submit" disabled={pending} className="h-10 gap-1.5 px-4 text-sm font-bold">
         {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
         Criar chave
       </Button>

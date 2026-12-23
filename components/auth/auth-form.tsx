@@ -84,16 +84,22 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
   return (
     <div className="reveal w-full">
       <p className="label-mono text-brand">{isSignUp ? 'Criar conta' : 'Entrar'}</p>
-      <h1 className="mt-3 text-3xl leading-[1.05] font-semibold tracking-[-0.04em] text-balance text-ink sm:text-4xl">
-        {isSignUp ? 'Cria a tua conta de comerciante.' : 'Bem-vindo de volta.'}
+      <h1 className="mt-3 font-display text-4xl leading-[1.0] font-extrabold tracking-[-0.045em] text-balance text-ink sm:text-[2.75rem]">
+        {isSignUp ? (
+          <>
+            Cria a tua conta em <span className="text-brand">2 minutos.</span>
+          </>
+        ) : (
+          'Bem-vindo de volta.'
+        )}
       </h1>
-      <p className="mt-3 text-sm leading-relaxed text-pretty text-muted-foreground">
+      <p className="mt-4 text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base">
         {isSignUp
-          ? 'A tua chave de API é gerada automaticamente. Configura webhooks, cria cobranças e recebe por Multicaixa Express ou referência bancária.'
-          : 'Entra para veres pagamentos, chaves de API, webhooks e o consumo da tua integração.'}
+          ? 'Sem empresa e sem burocracia. A tua chave de API é gerada automaticamente para receberes por Multicaixa Express ou referência bancária.'
+          : 'Entra para veres pagamentos, cobranças, chaves de API, webhooks e o consumo da tua integração.'}
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-8" noValidate>
+      <form onSubmit={handleSubmit} className="panel mt-8 p-5 sm:p-6" noValidate>
         <FieldGroup className="gap-5">
           {error ? (
             <Alert
@@ -120,7 +126,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
                 maxLength={80}
                 required
                 disabled={pending}
-                className="h-11 rounded-lg bg-background px-3.5 text-base md:text-base"
+                className="h-12 px-3.5 text-base md:text-base"
               />
             </Field>
           ) : null}
@@ -141,7 +147,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
               maxLength={160}
               required
               disabled={pending}
-              className="h-11 rounded-lg bg-background px-3.5 text-base md:text-base"
+              className="h-12 px-3.5 text-base md:text-base"
             />
           </Field>
 
@@ -165,14 +171,14 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
                 maxLength={128}
                 required
                 disabled={pending}
-                className="h-11 rounded-lg bg-background pr-12 pl-3.5 text-base md:text-base"
+                className="h-12 pr-12 pl-3.5 text-base md:text-base"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
                 aria-label={showPassword ? 'Esconder palavra-passe' : 'Mostrar palavra-passe'}
                 aria-pressed={showPassword}
-                className="absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
@@ -185,7 +191,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
           <Button
             type="submit"
             disabled={pending}
-            className="h-12 w-full rounded-lg text-base font-semibold"
+            className="h-13 w-full text-base font-bold"
           >
             {pending ? (
               <>
@@ -201,7 +207,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
         </FieldGroup>
       </form>
 
-      <p className="mt-7 text-center text-sm text-muted-foreground">
+      <p className="mt-6 text-center text-sm text-muted-foreground">
         {isSignUp ? 'Já tens conta?' : 'Ainda não tens conta?'}{' '}
         <Link
           href={switchHref}

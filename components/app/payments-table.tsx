@@ -8,8 +8,8 @@ import type { PaymentRow } from '@/lib/pay/payments'
 export function PaymentsTable({ payments }: { payments: PaymentRow[] }) {
   if (payments.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-background/60 p-8 text-center">
-        <p className="font-medium text-ink">Ainda sem pagamentos.</p>
+      <div className="rounded-2xl border border-dashed border-input bg-surface p-8 text-center">
+        <p className="font-display text-lg font-extrabold text-ink">Ainda sem pagamentos.</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Cria uma cobrança ou faz a tua primeira chamada à API para começares a ver pagamentos aqui.
         </p>
@@ -18,8 +18,8 @@ export function PaymentsTable({ payments }: { payments: PaymentRow[] }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-surface">
-      <div className="hidden grid-cols-[1.6fr_0.9fr_0.8fr_1fr_20px] gap-3 border-b border-border bg-background/60 px-4 py-2.5 sm:grid">
+    <div className="panel overflow-hidden">
+      <div className="hidden grid-cols-[1.6fr_0.9fr_0.8fr_1fr_20px] gap-3 border-b border-border bg-stage/60 px-4 py-2.5 sm:grid">
         <span className="label-mono text-muted-foreground">Pagamento</span>
         <span className="label-mono text-muted-foreground">Método</span>
         <span className="label-mono text-muted-foreground">Estado</span>
@@ -31,10 +31,10 @@ export function PaymentsTable({ payments }: { payments: PaymentRow[] }) {
           <li key={payment.id}>
             <Link
               href={`/app/pagamentos/${payment.id}`}
-              className="group grid grid-cols-[1fr_auto_20px] items-center gap-3 px-4 py-3 transition-colors hover:bg-background/70 focus-visible:bg-background/70 focus-visible:outline-none sm:grid-cols-[1.6fr_0.9fr_0.8fr_1fr_20px]"
+              className="group grid grid-cols-[1fr_auto_20px] items-center gap-3 px-4 py-3 transition-colors hover:bg-stage/50 focus-visible:bg-stage/50 focus-visible:outline-none sm:grid-cols-[1.6fr_0.9fr_0.8fr_1fr_20px]"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-ink">{payment.description}</p>
+                <p className="truncate text-sm font-semibold text-ink">{payment.description}</p>
                 <p className="mt-0.5 truncate font-mono text-[0.68rem] text-muted-foreground">
                   {payment.id} · {paymentSourceLabel(payment.source)}
                 </p>
@@ -49,14 +49,14 @@ export function PaymentsTable({ payments }: { payments: PaymentRow[] }) {
                 <PaymentStatusBadge status={payment.status} />
               </span>
               <div className="text-right">
-                <p className="text-sm font-semibold whitespace-nowrap tabular-nums text-ink">
+                <p className="text-sm font-bold whitespace-nowrap tabular-nums text-ink">
                   {formatKz(Number(payment.amountCents))}
                 </p>
                 <p className="mt-0.5 text-xs whitespace-nowrap text-muted-foreground">
                   {formatDateTime(payment.createdAt)}
                 </p>
               </div>
-              <ArrowUpRight className="hidden size-4 text-muted-foreground transition-colors group-hover:text-ink sm:block" />
+              <ArrowUpRight className="hidden size-4 text-muted-foreground transition-colors group-hover:text-brand sm:block" />
             </Link>
           </li>
         ))}

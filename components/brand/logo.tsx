@@ -15,22 +15,22 @@ export function Logo({
       href={href}
       aria-label="Paguei — página inicial"
       className={cn(
-        'inline-flex items-center gap-2.5 rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+        'inline-flex items-center gap-2.5 rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
         className,
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
-          'inline-flex size-8 items-center justify-center rounded-lg font-mono text-[0.9rem] font-bold',
-          invert ? 'bg-paper text-ink' : 'bg-ink text-paper',
+          'inline-flex size-9 -rotate-3 items-center justify-center rounded-xl border-2 border-ink font-display text-lg font-extrabold',
+          invert ? 'bg-sun text-ink shadow-[0_3px_0_0_var(--paper)]' : 'bg-brand text-brand-foreground shadow-[0_3px_0_0_var(--ink)]',
         )}
       >
         P
       </span>
       <span
         className={cn(
-          'text-[1.15rem] font-semibold tracking-[-0.03em]',
+          'font-display text-[1.35rem] leading-none font-extrabold tracking-[-0.045em]',
           invert ? 'text-paper' : 'text-ink',
         )}
       >

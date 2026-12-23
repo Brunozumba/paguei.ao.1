@@ -60,24 +60,23 @@ export function AppShell({
     <div className="min-h-screen bg-background">
       <a
         href="#conteudo"
-        className="sr-only rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-surface focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        className="sr-only rounded-full bg-ink px-4 py-2 text-sm font-semibold text-surface focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         Saltar para o conteúdo
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface lg:flex">
         <div className="flex items-center justify-between px-5 pt-6 pb-5">
-          <Logo href="/app" invert />
-          <span className="rounded-md border border-sidebar-border px-2 py-0.5 font-mono text-[0.6rem] tracking-[0.14em] text-sidebar-foreground/60 uppercase">
+          <Logo href="/app" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-money-soft px-2.5 py-1 text-[0.65rem] font-bold tracking-wide text-money uppercase">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-money" />
             Live
           </span>
         </div>
 
         <nav aria-label="Navegação da plataforma" className="flex-1 px-3 py-3">
-          <p className="px-3 pb-2 font-mono text-[0.62rem] tracking-[0.16em] text-sidebar-foreground/40 uppercase">
-            Plataforma
-          </p>
-          <ul className="flex flex-col gap-0.5">
+          <p className="label-mono px-3 pb-2 text-muted-foreground">Plataforma</p>
+          <ul className="flex flex-col gap-1">
             {navItems.map((item) => {
               const active = isActive(pathname, item)
               const Icon = item.icon
@@ -87,13 +86,13 @@ export function AppShell({
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 focus-visible:outline-none',
+                      'flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
                       active
-                        ? 'bg-sidebar-primary font-semibold text-sidebar-primary-foreground'
-                        : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                        ? 'bg-brand text-brand-foreground shadow-[0_3px_0_0_var(--brand-strong)]'
+                        : 'text-muted-foreground hover:bg-stage hover:text-ink',
                     )}
                   >
-                    <Icon className="size-[18px]" strokeWidth={active ? 2.3 : 2} />
+                    <Icon className="size-[18px]" strokeWidth={active ? 2.4 : 2} />
                     {item.label}
                   </Link>
                 </li>
@@ -103,35 +102,30 @@ export function AppShell({
         </nav>
 
         <div className="px-3">
-          <div className="rounded-xl border border-sidebar-border bg-sidebar-accent p-3.5">
-            <p className="flex items-center gap-2 font-mono text-[0.62rem] tracking-[0.14em] text-sidebar-foreground/80 uppercase">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-money" />
+          <div className="rounded-2xl border border-ink/10 bg-stage p-4">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-ink uppercase">
+              <span aria-hidden="true" className="size-2 rounded-full bg-money" />
               Liquidação imediata
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-sidebar-foreground/60">
-              Cada pagamento confirmado é transferido para a sua conta bancária através da MoMenu.
-              O Paguei não retém saldo.
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Cada pagamento confirmado segue para a sua conta bancária através da MoMenu. O Paguei
+              não retém saldo.
             </p>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center gap-3 border-t border-sidebar-border px-5 py-4">
+        <div className="mt-3 flex items-center gap-3 border-t border-border px-5 py-4">
           <span
             aria-hidden="true"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-sun text-xs font-extrabold text-ink"
           >
             {initials(user.business || user.name)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-sidebar-foreground">
-              {user.business}
-            </p>
-            <p className="truncate text-xs text-sidebar-foreground/55">{user.email}</p>
+            <p className="truncate text-sm font-bold text-ink">{user.business}</p>
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
-          <LogoutButton
-            compact
-            className="text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-          />
+          <LogoutButton compact className="text-muted-foreground hover:bg-muted hover:text-ink" />
         </div>
       </aside>
 
@@ -141,7 +135,7 @@ export function AppShell({
           <Link
             href="/app/conta"
             aria-label="Abrir a minha conta"
-            className="inline-flex size-9 items-center justify-center rounded-lg bg-ink text-xs font-bold text-paper focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="inline-flex size-9 items-center justify-center rounded-full border-2 border-ink bg-sun text-xs font-extrabold text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {initials(user.business || user.name)}
           </Link>
@@ -160,7 +154,7 @@ export function AppShell({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur-md lg:hidden"
         style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
       >
-        <ul className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-1">
+        <ul className="mx-auto grid max-w-lg grid-cols-5 px-2 pt-1.5 pb-1">
           {navItems.map((item) => {
             const active = isActive(pathname, item)
             const Icon = item.icon
@@ -170,11 +164,11 @@ export function AppShell({
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-[0.62rem] font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                    active ? 'text-brand' : 'text-muted-foreground hover:text-ink',
+                    'flex flex-col items-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[0.62rem] font-bold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                    active ? 'bg-brand-soft text-brand' : 'text-muted-foreground hover:text-ink',
                   )}
                 >
-                  <Icon className="size-5" strokeWidth={active ? 2.4 : 2} />
+                  <Icon className="size-5" strokeWidth={active ? 2.5 : 2} />
                   {item.shortLabel}
                 </Link>
               </li>

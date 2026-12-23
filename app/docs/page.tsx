@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { Logo } from '@/components/brand/logo'
+import { ArrowRight } from 'lucide-react'
+import { SiteFooter } from '@/components/landing/site-footer'
+import { SiteHeader } from '@/components/landing/site-header'
 import { CodeBlock } from '@/components/pay/code-block'
 import { IntegrationSnippets } from '@/components/pay/integration-snippets'
 import { buttonVariants } from '@/components/ui/button'
@@ -41,7 +42,9 @@ function Section({
   return (
     <section id={id} className="scroll-mt-24 border-t border-border pt-10 first:border-t-0 first:pt-0">
       <p className="label-mono text-brand">{eyebrow}</p>
-      <h2 className="mt-2 text-2xl font-semibold tracking-[-0.035em] text-ink">{title}</h2>
+      <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.04em] text-ink">
+        {title}
+      </h2>
       <div className="mt-4 flex flex-col gap-4 text-sm leading-relaxed text-muted-foreground">
         {children}
       </div>
@@ -75,10 +78,10 @@ function Endpoint({
 
 function ParamTable({ rows }: { rows: Array<[string, string, string]> }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+    <div className="panel overflow-x-auto">
       <table className="w-full min-w-[520px] text-left text-sm">
         <thead>
-          <tr className="border-b border-border bg-background/60">
+          <tr className="border-b border-border bg-stage/60">
             <th className="label-mono px-4 py-2.5 font-medium text-muted-foreground">Campo</th>
             <th className="label-mono px-4 py-2.5 font-medium text-muted-foreground">Tipo</th>
             <th className="label-mono px-4 py-2.5 font-medium text-muted-foreground">Descrição</th>
@@ -106,32 +109,18 @@ export default async function DocsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-4">
-            <Logo />
-            <span className="hidden rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-[0.65rem] tracking-wide text-muted-foreground uppercase sm:inline">
-              Docs
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline">Site</span>
-            </Link>
-            <Link
-              href={isAuthed ? '/app' : '/criar-conta'}
-              className={cn(buttonVariants(), 'h-9 gap-1.5 rounded-lg px-3.5')}
-            >
-              {isAuthed ? 'Abrir painel' : 'Criar conta'}
-              <ArrowRight className="size-4" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        variant="page"
+        cta={
+          <Link
+            href={isAuthed ? '/app' : '/criar-conta'}
+            className={cn(buttonVariants(), 'h-10 gap-1.5 px-4 text-sm')}
+          >
+            {isAuthed ? 'Abrir painel' : 'Criar conta'}
+            <ArrowRight className="size-4" strokeWidth={2.5} />
+          </Link>
+        }
+      />
 
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         <aside className="hidden lg:block">
@@ -142,7 +131,7 @@ export default async function DocsPage() {
                 <li key={item.id}>
                   <a
                     href={`#${item.id}`}
-                    className="block rounded-lg px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-surface hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="block rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     {item.label}
                   </a>
@@ -155,14 +144,14 @@ export default async function DocsPage() {
         <main className="flex min-w-0 flex-col gap-12">
           <div>
             <p className="label-mono text-brand">Paguei Developers</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.045em] text-balance text-ink">
+            <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.045em] text-balance text-ink sm:text-5xl">
               Documentação da API
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground">
               Recebe pagamentos em Kwanzas por Multicaixa Express ou referência bancária, cria
               cobranças com checkout alojado ou embutido, e acompanha tudo por webhooks assinados.
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3">
+            <div className="mt-5 flex flex-wrap items-center gap-2 panel px-4 py-3">
               <span className="label-mono text-muted-foreground">Base URL</span>
               <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{baseUrl}</code>
             </div>
@@ -174,7 +163,7 @@ export default async function DocsPage() {
               REST, checkout alojado, iframe ou servidor MCP. Todos os caminhos usam o mesmo motor de
               pagamentos e os mesmos webhooks.
             </p>
-            <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+            <div className="panel p-4 sm:p-5">
               <IntegrationSnippets baseUrl={baseUrl} />
             </div>
           </Section>
@@ -199,7 +188,7 @@ export default async function DocsPage() {
                 ['Idempotency-Key', 'Header opcional (8–120 caracteres) para repetir sem duplicar.'],
                 ['Só servidor', 'Chama a API do teu backend. Nunca coloques a chave secreta em HTML.'],
               ].map(([title, hint]) => (
-                <div key={title} className="rounded-xl border border-border bg-surface p-4">
+                <div key={title} className="panel p-4">
                   <p className="font-mono text-xs font-semibold text-ink">{title}</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{hint}</p>
                 </div>
@@ -288,7 +277,7 @@ export default async function DocsPage() {
                 ['paid', 'Confirmado. O valor foi liquidado na conta bancária do comerciante.'],
                 ['failed', 'Recusado ou expirado. Não há cobrança.'],
               ].map(([status, hint]) => (
-                <div key={status} className="rounded-xl border border-border bg-surface p-4">
+                <div key={status} className="panel p-4">
                   <p className="font-mono text-xs font-semibold text-ink">{status}</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{hint}</p>
                 </div>
@@ -391,7 +380,7 @@ export default async function DocsPage() {
                 ['payment.confirmed', 'Pagamento confirmado e liquidado na conta do comerciante.'],
                 ['payment.failed', 'Pagamento recusado ou expirado.'],
               ].map(([event, hint]) => (
-                <div key={event} className="rounded-xl border border-border bg-surface p-4">
+                <div key={event} className="panel p-4">
                   <p className="font-mono text-xs font-semibold text-ink">{event}</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{hint}</p>
                 </div>
@@ -515,7 +504,7 @@ export function verify(secret, header, rawBody) {
               <code className="font-mono text-xs text-ink">payment.confirmed</code> e no evento{' '}
               <code className="font-mono text-xs text-ink">invoice.created</code>.
             </p>
-            <div className="rounded-xl border border-border bg-surface p-4 text-sm">
+            <div className="panel p-4 text-sm">
               <p className="font-medium text-ink">Boas práticas</p>
               <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-muted-foreground marker:text-brand">
                 <li>Confirma o pagamento pelo webhook antes de entregares o produto ou serviço.</li>
@@ -563,7 +552,7 @@ export function verify(secret, header, rawBody) {
             <div className="flex flex-wrap gap-2">
               <Link
                 href={isAuthed ? '/app/desenvolvedores' : '/criar-conta'}
-                className={cn(buttonVariants(), 'h-10 gap-1.5 rounded-lg px-4')}
+                className={cn(buttonVariants(), 'h-11 gap-1.5 px-5')}
               >
                 {isAuthed ? 'Ver as minhas chaves' : 'Criar conta e gerar chave'}
                 <ArrowRight className="size-4" />
@@ -572,6 +561,7 @@ export function verify(secret, header, rawBody) {
           </div>
         </main>
       </div>
+      <SiteFooter />
     </div>
   )
 }

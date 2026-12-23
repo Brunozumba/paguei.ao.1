@@ -48,7 +48,7 @@ export default async function PaymentDetailPage({
     <div className="flex flex-col gap-6">
       <Link
         href="/app/pagamentos"
-        className="inline-flex w-fit items-center gap-1.5 rounded-lg px-1 py-0.5 text-sm font-medium text-muted-foreground transition-colors hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <ArrowLeft className="size-4" />
         Pagamentos
@@ -65,7 +65,7 @@ export default async function PaymentDetailPage({
               {paymentSourceLabel(payment.source)}
             </span>
           </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.035em] text-balance text-ink">
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.045em] text-balance text-ink">
             {payment.description}
           </h1>
           <div className="mt-1 flex items-center gap-1">
@@ -75,7 +75,7 @@ export default async function PaymentDetailPage({
         </div>
         <div className="shrink-0 sm:text-right">
           <p className="label-mono text-muted-foreground">Valor</p>
-          <p className="mt-1 text-3xl font-semibold tracking-[-0.04em] tabular-nums text-ink">
+          <p className="mt-1 font-display text-4xl font-extrabold tracking-[-0.045em] tabular-nums text-ink">
             {formatKz(amountCents)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -91,10 +91,10 @@ export default async function PaymentDetailPage({
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="flex flex-col gap-4">
-          <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Detalhes</h2>
+          <section className="panel p-5 sm:p-6">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">Detalhes</h2>
             <dl className="mt-1 divide-y divide-border">
               <Row label="Método">{paymentMethodLabel(payment.method)}</Row>
               <Row label="Telemóvel">
@@ -123,8 +123,8 @@ export default async function PaymentDetailPage({
           </section>
 
           {hasBankReference ? (
-            <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
-              <h2 className="flex items-center gap-2 text-base font-semibold tracking-[-0.02em] text-ink">
+            <section className="panel p-5 sm:p-6">
+              <h2 className="flex items-center gap-2 font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
                 <Landmark className="size-4 text-money" />
                 Referência bancária
               </h2>
@@ -155,15 +155,15 @@ export default async function PaymentDetailPage({
 
           {metadata ? (
             <section>
-              <h2 className="mb-2 text-base font-semibold tracking-[-0.02em] text-ink">Metadata</h2>
+              <h2 className="mb-2 font-display text-lg font-extrabold tracking-[-0.03em] text-ink">Metadata</h2>
               <CodeBlock code={JSON.stringify(metadata, null, 2)} title="metadata" language="json" tone="light" />
             </section>
           ) : null}
         </div>
 
         <div className="flex flex-col gap-4">
-          <section className="rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Ações</h2>
+          <section className="panel p-5">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">Ações</h2>
             <div className="mt-3 flex flex-col gap-2">
               {payment.status === 'pending' ? <RefreshPaymentButton paymentId={payment.id} /> : null}
               {payment.invoiceUrl ? (
@@ -171,7 +171,7 @@ export default async function PaymentDetailPage({
                   href={payment.invoiceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-ink px-4 text-sm font-semibold text-paper transition-colors hover:bg-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-paper transition-colors hover:bg-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   Ver fatura
                   <ExternalLink className="size-4" />
@@ -192,8 +192,8 @@ export default async function PaymentDetailPage({
             ) : null}
           </section>
 
-          <section className="rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Linha do tempo</h2>
+          <section className="panel p-5">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">Linha do tempo</h2>
             <ol className="mt-4 flex flex-col gap-4">
               <li className="flex gap-3">
                 <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-ink" />

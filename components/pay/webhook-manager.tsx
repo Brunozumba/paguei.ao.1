@@ -93,7 +93,7 @@ export function CreateWebhookForm() {
           onChange={(event) => setUrl(event.target.value)}
           required
           disabled={pending}
-          className="h-11 rounded-lg bg-background px-3 font-mono text-sm md:text-sm"
+          className="h-11 rounded-xl bg-surface px-3 font-mono text-sm md:text-sm"
         />
         <p className="text-xs text-muted-foreground">
           Tem de ser https:// e um endereço público. Não seguimos redirecionamentos.
@@ -109,7 +109,7 @@ export function CreateWebhookForm() {
           onChange={(event) => setDescription(event.target.value)}
           maxLength={120}
           disabled={pending}
-          className="h-11 rounded-lg bg-background px-3 text-base md:text-base"
+          className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
         />
       </div>
 
@@ -144,7 +144,7 @@ export function CreateWebhookForm() {
         </div>
       </fieldset>
 
-      <Button type="submit" disabled={pending} className="h-11 rounded-lg text-sm font-semibold">
+      <Button type="submit" disabled={pending} className="h-11 w-full text-sm font-bold">
         {pending ? (
           <>
             <Loader2 className="size-4 animate-spin" />
@@ -232,7 +232,7 @@ export function WebhookEndpointCard({ endpoint }: { endpoint: WebhookEndpointVie
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-ink text-paper">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink text-paper">
             <Webhook className="size-4" />
           </span>
           <div className="min-w-0">
@@ -266,7 +266,7 @@ export function WebhookEndpointCard({ endpoint }: { endpoint: WebhookEndpointVie
 
       <div className="mt-4">
         <p className="label-mono text-muted-foreground">Segredo de assinatura</p>
-        <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-border bg-background/70 px-3 py-2">
+        <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-border bg-stage/50 px-3 py-2">
           <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">
             {revealed ? endpoint.secret : `${endpoint.secret.slice(0, 10)}••••••••••••`}
           </code>
@@ -289,7 +289,7 @@ export function WebhookEndpointCard({ endpoint }: { endpoint: WebhookEndpointVie
           variant="outline"
           onClick={runTest}
           disabled={busy !== null || !active}
-          className="h-9 gap-1.5 rounded-lg text-xs"
+          className="h-9 gap-1.5 px-3.5 text-xs"
         >
           {busy === 'test' ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
           Enviar teste
@@ -299,7 +299,7 @@ export function WebhookEndpointCard({ endpoint }: { endpoint: WebhookEndpointVie
           variant="ghost"
           onClick={toggle}
           disabled={busy !== null}
-          className="h-9 gap-1.5 rounded-lg text-xs text-muted-foreground hover:text-ink"
+          className="h-9 gap-1.5 px-3 text-xs text-muted-foreground hover:text-ink"
         >
           {busy === 'toggle' ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -313,7 +313,7 @@ export function WebhookEndpointCard({ endpoint }: { endpoint: WebhookEndpointVie
           variant="ghost"
           onClick={remove}
           disabled={busy !== null}
-          className="ml-auto h-9 gap-1.5 rounded-lg text-xs text-destructive hover:bg-destructive/10"
+          className="ml-auto h-9 gap-1.5 px-3 text-xs text-destructive hover:bg-destructive/10"
         >
           {busy === 'delete' ? (
             <Loader2 className="size-3.5 animate-spin" />

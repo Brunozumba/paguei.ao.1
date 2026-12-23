@@ -23,9 +23,11 @@ export default async function AccountPage() {
         description="Dados do negócio usados no checkout, na fatura e no suporte ao cliente."
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
-        <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Negócio</h2>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+        <section className="panel p-5 sm:p-6">
+          <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+            Negócio
+          </h2>
           <div className="mt-4">
             <AccountSettingsForm
               defaultValue={{
@@ -38,8 +40,10 @@ export default async function AccountPage() {
         </section>
 
         <div className="flex flex-col gap-4">
-          <section className="rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Identificação</h2>
+          <section className="panel p-5">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+              Identificação
+            </h2>
             <dl className="mt-3 divide-y divide-border text-sm">
               <div className="flex items-center justify-between gap-3 py-3">
                 <dt className="text-muted-foreground">Email</dt>
@@ -63,9 +67,11 @@ export default async function AccountPage() {
             </dl>
           </section>
 
-          <section className="rounded-xl border border-ink bg-ink p-5 text-paper">
-            <p className="flex items-center gap-2 text-sm font-semibold text-paper">
-              <Landmark className="size-4 text-paper/70" />
+          <section className="panel-dark p-5">
+            <p className="flex items-center gap-2 font-display text-base font-extrabold text-paper">
+              <span className="inline-flex size-8 items-center justify-center rounded-full bg-sun text-ink">
+                <Landmark className="size-4" />
+              </span>
               Conta bancária de liquidação
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-paper/65">

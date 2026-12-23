@@ -89,10 +89,10 @@ export default async function WebhooksPage() {
 
   return (
     <div className="flex flex-col gap-7">
-      <section className="grid gap-4 lg:grid-cols-[1fr_minmax(0,380px)] lg:items-start">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_minmax(0,380px)] lg:items-start">
         <div className="flex flex-col gap-3">
           <div>
-            <h2 className="text-lg font-semibold tracking-[-0.025em] text-ink">Endpoints</h2>
+            <h2 className="font-display text-xl font-extrabold tracking-[-0.03em] text-ink">Endpoints</h2>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               Avisamos o teu servidor assim que um pagamento é criado, confirmado ou falhado. Cada
               entrega é assinada com HMAC-SHA-256 e repetida até 3 vezes em caso de falha.
@@ -104,7 +104,7 @@ export default async function WebhooksPage() {
               <WebhookEndpointCard key={endpoint.id} endpoint={endpoint} />
             ))
           ) : (
-            <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
+            <div className="rounded-2xl border border-dashed border-input bg-surface p-8 text-center">
               <p className="font-medium text-ink">Ainda sem endpoints.</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Adiciona o URL do teu servidor para receberes os eventos em tempo real.
@@ -113,8 +113,8 @@ export default async function WebhooksPage() {
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-surface p-5 lg:sticky lg:top-6">
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Novo endpoint</h2>
+        <div className="panel p-5 lg:sticky lg:top-6">
+          <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">Novo endpoint</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Geramos um segredo <code className="font-mono">whsec_…</code> para validares as
             assinaturas.
@@ -128,7 +128,7 @@ export default async function WebhooksPage() {
       <section>
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold tracking-[-0.025em] text-ink">Entregas recentes</h2>
+            <h2 className="font-display text-xl font-extrabold tracking-[-0.03em] text-ink">Entregas recentes</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Últimas 20 tentativas de entrega, incluindo eventos de teste.
             </p>
@@ -183,7 +183,7 @@ export default async function WebhooksPage() {
             </ul>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
+          <div className="rounded-2xl border border-dashed border-input bg-surface p-8 text-center">
             <p className="font-medium text-ink">Sem entregas ainda.</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Usa &quot;Enviar teste&quot; num endpoint para veres a primeira entrega aqui.
@@ -192,15 +192,15 @@ export default async function WebhooksPage() {
         )}
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div>
-          <h2 className="mb-2 text-base font-semibold tracking-[-0.02em] text-ink">
+          <h2 className="mb-2 font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
             Formato do evento
           </h2>
           <CodeBlock code={PAYLOAD_SNIPPET} title="evento recebido" language="json" tone="light" />
         </div>
         <div>
-          <h2 className="mb-2 text-base font-semibold tracking-[-0.02em] text-ink">
+          <h2 className="mb-2 font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
             Verificar a assinatura
           </h2>
           <CodeBlock code={VERIFY_SNIPPET} title="Node.js" language="js" />

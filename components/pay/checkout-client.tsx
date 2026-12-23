@@ -168,7 +168,7 @@ export function CheckoutClient({
         <p className="mt-5 font-mono text-[0.68rem] tracking-[0.14em] text-money uppercase">
           Pagamento confirmado
         </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-ink">
+        <h1 className="mt-2 font-display text-4xl font-extrabold tracking-[-0.045em] text-ink">
           {formatKz(payment.amountCents)}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{payment.description}</p>
@@ -182,13 +182,13 @@ export function CheckoutClient({
               href={payment.invoiceUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-semibold text-paper transition-colors hover:bg-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-paper transition-colors hover:bg-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               Ver fatura
               <ExternalLink className="size-4" />
             </a>
           ) : null}
-          <Button type="button" variant="outline" onClick={reset} className="h-10 rounded-lg">
+          <Button type="button" variant="outline" onClick={reset} className="h-10">
             Fazer outro pagamento
           </Button>
         </div>
@@ -221,7 +221,7 @@ export function CheckoutClient({
           </span>
         </div>
 
-        <h1 className="mt-4 text-xl font-semibold tracking-[-0.03em] text-ink">
+        <h1 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.04em] text-ink">
           {isReference ? 'Paga com estes dados' : 'Confirma no teu Multicaixa Express'}
         </h1>
 
@@ -231,14 +231,14 @@ export function CheckoutClient({
               Abre o ATM ou o homebanking, escolhe pagamentos por referência e introduz:
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              <div className="rounded-xl border border-border bg-background/60 p-3">
+              <div className="rounded-xl border border-border bg-stage/60 p-3">
                 <p className="label-mono text-muted-foreground">Entidade</p>
                 <div className="mt-1 flex items-center justify-between gap-1">
                   <p className="font-mono text-lg font-semibold text-ink">{payment.entity}</p>
                   <CopyButton value={payment.entity} ariaLabel="Copiar entidade" />
                 </div>
               </div>
-              <div className="rounded-xl border border-border bg-background/60 p-3">
+              <div className="rounded-xl border border-border bg-stage/60 p-3">
                 <p className="label-mono text-muted-foreground">Referência</p>
                 <div className="mt-1 flex items-center justify-between gap-1">
                   <p className="font-mono text-lg font-semibold break-all text-ink">
@@ -247,7 +247,7 @@ export function CheckoutClient({
                   <CopyButton value={payment.referenceNumber} ariaLabel="Copiar referência" />
                 </div>
               </div>
-              <div className="rounded-xl border border-border bg-background/60 p-3">
+              <div className="rounded-xl border border-border bg-stage/60 p-3">
                 <p className="label-mono text-muted-foreground">Prazo</p>
                 <p className="mt-1 font-mono text-lg font-semibold text-ink">
                   {payment.dueDate ?? '—'}
@@ -263,7 +263,7 @@ export function CheckoutClient({
           </p>
         )}
 
-        <div className="mt-5 flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2.5 text-xs text-muted-foreground">
+        <div className="mt-5 flex items-center gap-2 rounded-xl border border-border bg-stage/60 px-3 py-2.5 text-xs text-muted-foreground">
           <Loader2 className="size-3.5 animate-spin" />
           A verificar automaticamente. Esta página atualiza assim que o pagamento for confirmado.
         </div>
@@ -271,7 +271,7 @@ export function CheckoutClient({
         <button
           type="button"
           onClick={reset}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full text-xs font-semibold text-muted-foreground underline decoration-border underline-offset-4 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <RefreshCw className="size-3.5" />
           Escolher outro método de pagamento
@@ -286,7 +286,7 @@ export function CheckoutClient({
         <span className="inline-flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <CircleAlert className="size-6" />
         </span>
-        <h1 className="mt-4 text-xl font-semibold tracking-[-0.03em] text-ink">
+        <h1 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.04em] text-ink">
           O pagamento não foi concluído
         </h1>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -299,7 +299,7 @@ export function CheckoutClient({
           ) : null}
           . Não foste cobrado. Podes tentar novamente com outro número ou método.
         </p>
-        <Button type="button" onClick={reset} className="mt-5 h-10 rounded-lg">
+        <Button type="button" onClick={reset} className="mt-5 h-11 px-5">
           Tentar novamente
         </Button>
       </div>
@@ -313,7 +313,7 @@ export function CheckoutClient({
           <p className="font-mono text-[0.65rem] tracking-[0.14em] text-muted-foreground uppercase">
             {merchantName}
           </p>
-          <h1 className="mt-1 text-xl font-semibold tracking-[-0.03em] text-balance text-ink">
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-[-0.04em] text-balance text-ink">
             {link.title}
           </h1>
           {link.description ? (
@@ -323,7 +323,7 @@ export function CheckoutClient({
         {fixedAmount && amountCents != null ? (
           <div className="shrink-0 text-right">
             <p className="label-mono text-muted-foreground">Total</p>
-            <p className="mt-0.5 text-xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
+            <p className="mt-0.5 font-display text-2xl font-extrabold tracking-[-0.04em] tabular-nums text-ink">
               {formatKz(amountCents)}
             </p>
           </div>
@@ -350,7 +350,7 @@ export function CheckoutClient({
               placeholder="Ex.: 5.000,00"
               required
               disabled={pending}
-              className="h-11 rounded-lg bg-background px-3 text-base md:text-base"
+              className="h-11 px-3 text-base md:text-base"
             />
           </div>
         ) : null}
@@ -387,7 +387,7 @@ export function CheckoutClient({
             onChange={(event) => setPhone(event.target.value)}
             required
             disabled={pending}
-            className="h-11 rounded-lg bg-background px-3 text-base md:text-base"
+            className="h-11 px-3 text-base md:text-base"
           />
           <p className="text-xs text-muted-foreground">
             {method === 'mcx'
@@ -409,7 +409,7 @@ export function CheckoutClient({
                 onChange={(event) => setCustomerName(event.target.value)}
                 maxLength={120}
                 disabled={pending}
-                className="h-10 rounded-lg bg-surface px-3 text-base md:text-base"
+                className="h-10 px-3 text-base md:text-base"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -420,7 +420,7 @@ export function CheckoutClient({
                 onChange={(event) => setCustomerNif(event.target.value)}
                 maxLength={20}
                 disabled={pending || !customerName.trim()}
-                className="h-10 rounded-lg bg-surface px-3 text-base md:text-base"
+                className="h-10 px-3 text-base md:text-base"
               />
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground sm:col-span-2">
@@ -432,7 +432,7 @@ export function CheckoutClient({
         <Button
           type="submit"
           disabled={pending}
-          className="h-12 w-full rounded-xl text-base font-semibold"
+          className="h-13 w-full text-base font-bold"
         >
           {pending ? (
             <>

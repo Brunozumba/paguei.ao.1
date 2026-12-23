@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+    <div className="panel p-4 sm:p-5">
       <p className="label-mono text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
+      <p className="mt-2 font-display text-[1.65rem] leading-none font-extrabold tracking-[-0.04em] tabular-nums text-ink sm:text-[1.9rem]">
         {value}
       </p>
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
@@ -48,10 +48,10 @@ export default async function UsagePage() {
         <Stat label="Erros" value={String(usage.errorRequests)} hint="Respostas 4xx e 5xx" />
       </section>
 
-      <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <section className="panel p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Pedidos por dia</h2>
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">Pedidos por dia</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Últimos 14 dias · inclui chamadas com erro de autenticação
             </p>
@@ -75,9 +75,9 @@ export default async function UsagePage() {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Por endpoint</h2>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
+        <section className="panel p-5">
+          <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">Por endpoint</h2>
           {usage.endpoints.length > 0 ? (
             <ul className="mt-3 divide-y divide-border">
               {usage.endpoints.map((endpoint) => (
@@ -99,14 +99,14 @@ export default async function UsagePage() {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 rounded-lg border border-dashed border-border bg-background/60 px-4 py-6 text-center text-sm text-muted-foreground">
+            <p className="mt-3 rounded-xl border border-dashed border-input bg-stage/40 px-4 py-6 text-center text-sm text-muted-foreground">
               Ainda não há chamadas registadas.
             </p>
           )}
         </section>
 
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">
+        <section className="panel p-5">
+          <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
             Pedidos recentes
           </h2>
           {usage.recent.length > 0 ? (
@@ -160,7 +160,7 @@ export default async function UsagePage() {
               </table>
             </div>
           ) : (
-            <p className="mt-3 rounded-lg border border-dashed border-border bg-background/60 px-4 py-6 text-center text-sm text-muted-foreground">
+            <p className="mt-3 rounded-xl border border-dashed border-input bg-stage/40 px-4 py-6 text-center text-sm text-muted-foreground">
               Faz a tua primeira chamada com a chave secreta para começares a ver o consumo.
             </p>
           )}

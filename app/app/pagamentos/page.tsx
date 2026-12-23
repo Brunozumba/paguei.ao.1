@@ -39,7 +39,7 @@ export default async function PaymentsPage({
         title="Pagamentos"
         description="Todos os pagamentos criados por API, MCP, cobranças e pelo painel. Cada pagamento confirmado é liquidado na tua conta bancária."
         action={
-          <Link href="/app/pagamentos/novo" className={cn(buttonVariants(), 'h-10 gap-2 rounded-lg px-3.5')}>
+          <Link href="/app/pagamentos/novo" className={cn(buttonVariants(), 'h-10 gap-2 px-4')}>
             <Plus className="size-4" />
             Novo pagamento
           </Link>
@@ -56,10 +56,10 @@ export default async function PaymentsPage({
               href={href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'inline-flex h-8 items-center rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                'inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
                 active
                   ? 'border-ink bg-ink text-paper'
-                  : 'border-border bg-surface text-muted-foreground hover:text-ink',
+                  : 'border-border bg-surface text-muted-foreground hover:border-ink/30 hover:text-ink',
               )}
             >
               {filter.label}

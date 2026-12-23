@@ -59,7 +59,7 @@
   --radius-3xl: calc(var(--radius) * 1.9);
   --radius-4xl: calc(var(--radius) * 2.4);
   --font-sans: var(--font-geist-sans), 'Geist', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
   --font-display: var(--font-bricolage), 'Bricolage Grotesque', var(--font-geist-sans), ui-sans-serif,
     sans-serif;
 }
@@ -168,6 +168,40 @@
     linear-gradient(rgba(244, 243, 238, 0.06) 1px, transparent 1px),
     linear-gradient(90deg, rgba(244, 243, 238, 0.06) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+@layer components {
+  .panel {
+    border-radius: 1.25rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 18px 40px -34px rgba(20, 22, 28, 0.45);
+  }
+
+  .panel-dark {
+    border-radius: 1.25rem;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 18px 40px -30px rgba(20, 22, 28, 0.55);
+  }
+
+  .sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    background: var(--sun);
+    color: var(--ink);
+    font-family: var(--font-bricolage), 'Bricolage Grotesque', sans-serif;
+    font-weight: 800;
+    box-shadow: 0 4px 0 0 var(--ink);
+  }
+
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+  }
 }
 
 @utility scrollbar-none {

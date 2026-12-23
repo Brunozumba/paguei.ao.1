@@ -93,7 +93,18 @@ export async function provisionMerchant(user: ProvisionInput): Promise<{
   merchant: MerchantRow
   keys: ApiKeyRow[]
 }> {
-  const merchant = await ensureMerchantRow(user)
+  // Fast path for existing accounts: load merchant and keys in parallel.
+  const [existingMerchant, existingKeys] = await Promise.all([
+    findMerchantByUser(user.id),
+    listKeysForUser(user.id),
+  ])
+
+  const merchant = existingMerchant ?? (await ensureMerchantRow(user))
+
+  if (existingKeys.length > 0) {
+    return { merchant, keys: existingKeys }
+  }
+
   await ensureDefaultKey(user.id)
   const keys = await listKeysForUser(user.id)
   return { merchant, keys }

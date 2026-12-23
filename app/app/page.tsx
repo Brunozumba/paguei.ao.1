@@ -35,26 +35,30 @@ function Stat({
   label,
   value,
   hint,
+  dot,
 }: {
   label: string
   value: string
   hint?: string
+  dot: string
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-      <p className="label-mono text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tracking-[-0.03em] tabular-nums text-ink sm:text-[1.75rem]">
+    <div className="panel p-4 sm:p-5">
+      <p className="flex items-center gap-2">
+        <span aria-hidden="true" className={cn('size-2 rounded-full', dot)} />
+        <span className="label-mono text-muted-foreground">{label}</span>
+      </p>
+      <p className="mt-2 font-display text-[1.65rem] leading-none font-extrabold tracking-[-0.04em] tabular-nums text-ink sm:text-[1.9rem]">
         {value}
       </p>
-      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
 
 export default async function OverviewPage() {
-  const account = await requireAccount()
+  const [account, baseUrl] = await Promise.all([requireAccount(), getBaseUrl()])
   const userId = account.user.id
-  const baseUrl = await getBaseUrl()
 
   const [stats, recent, links, webhookRows] = await Promise.all([
     getOverviewStats(userId),
@@ -91,16 +95,13 @@ export default async function OverviewPage() {
           <>
             <Link
               href="/app/pagamentos/novo"
-              className={cn(buttonVariants({ variant: 'outline' }), 'h-10 gap-2 rounded-lg px-3.5')}
+              className={cn(buttonVariants({ variant: 'outline' }), 'h-10 gap-2 px-4')}
             >
               <Plus className="size-4" />
               <span className="hidden sm:inline">Novo pagamento</span>
               <span className="sm:hidden">Pagar</span>
             </Link>
-            <Link
-              href="/app/cobrancas"
-              className={cn(buttonVariants(), 'h-10 gap-2 rounded-lg px-3.5')}
-            >
+            <Link href="/app/cobrancas" className={cn(buttonVariants(), 'h-10 gap-2 px-4')}>
               <Plus className="size-4" />
               Nova cobrança
             </Link>
@@ -110,32 +111,36 @@ export default async function OverviewPage() {
 
       <section aria-label="Resumo do mês" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
+          dot="bg-money"
           label="Recebido este mês"
           value={formatKz(stats.monthPaidCents)}
           hint={`${stats.monthPaidCount} ${stats.monthPaidCount === 1 ? 'pagamento pago' : 'pagamentos pagos'}`}
         />
         <Stat
+          dot="bg-brand"
           label="Pagamentos este mês"
           value={String(stats.monthTotalCount)}
           hint="Criados por API, cobrança ou painel"
         />
         <Stat
+          dot="bg-warning"
           label="Pendentes"
           value={String(stats.pendingCount)}
           hint="À espera de confirmação do cliente"
         />
         <Stat
+          dot="bg-sun"
           label="Taxa de sucesso"
           value={`${stats.successRate}%`}
           hint={`${stats.failedCount} falhados no total`}
         />
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
-        <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.55fr_1fr]">
+        <section className="panel p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">
+              <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
                 Volume recebido
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">Últimos 14 dias · valores pagos</p>
@@ -158,9 +163,9 @@ export default async function OverviewPage() {
           </div>
         </section>
 
-        <section className="flex flex-col rounded-xl border border-ink bg-ink p-5 text-paper sm:p-6">
+        <section className="panel-dark flex flex-col p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-paper">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-paper">
               Estado da integração
             </h2>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-paper/15 px-2.5 py-0.5 font-mono text-[0.62rem] tracking-wide text-paper/70 uppercase">
@@ -211,7 +216,7 @@ export default async function OverviewPage() {
           <div className="mt-5 grid grid-cols-2 gap-2">
             <Link
               href="/app/desenvolvedores"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-paper px-3 text-sm font-semibold text-ink transition-colors hover:bg-paper/90 focus-visible:ring-3 focus-visible:ring-paper/40 focus-visible:outline-none"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-sun px-3 text-sm font-bold text-ink shadow-[0_3px_0_0_rgba(0,0,0,0.35)] transition-all hover:bg-sun active:translate-y-[2px] active:shadow-none focus-visible:ring-3 focus-visible:ring-paper/40 focus-visible:outline-none"
             >
               <KeyRound className="size-4" />
               Chaves & API
@@ -219,7 +224,7 @@ export default async function OverviewPage() {
             <Link
               href="/docs"
               target="_blank"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-paper/20 px-3 text-sm font-medium text-paper transition-colors hover:bg-paper/10 focus-visible:ring-3 focus-visible:ring-paper/40 focus-visible:outline-none"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-paper/20 px-3 text-sm font-semibold text-paper transition-colors hover:bg-paper/10 focus-visible:ring-3 focus-visible:ring-paper/40 focus-visible:outline-none"
             >
               <BookOpen className="size-4" />
               Documentação
@@ -228,15 +233,15 @@ export default async function OverviewPage() {
         </section>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.55fr_1fr]">
         <section>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
               Pagamentos recentes
             </h2>
             <Link
               href="/app/pagamentos"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               Ver todos
               <ArrowRight className="size-4" />
@@ -246,8 +251,8 @@ export default async function OverviewPage() {
         </section>
 
         <div className="flex flex-col gap-4">
-          <section className="rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">
+          <section className="panel p-5">
+            <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
               Primeira chamada
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -256,12 +261,14 @@ export default async function OverviewPage() {
             <CodeBlock code={curlSnippet} title="POST /api/v1/payments" className="mt-3" />
           </section>
 
-          <section className="rounded-xl border border-border bg-surface p-5">
+          <section className="panel p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">Cobranças ativas</h2>
+              <h2 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+                Cobranças ativas
+              </h2>
               <Link
                 href="/app/cobrancas"
-                className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-sm font-medium text-muted-foreground transition-colors hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 Gerir
                 <ArrowRight className="size-4" />

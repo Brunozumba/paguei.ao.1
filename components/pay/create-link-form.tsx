@@ -61,7 +61,7 @@ export function CreateLinkForm() {
           maxLength={80}
           required
           disabled={pending}
-          className="h-11 rounded-lg bg-background px-3 text-base md:text-base"
+          className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
         />
       </div>
 
@@ -75,7 +75,7 @@ export function CreateLinkForm() {
           maxLength={280}
           rows={3}
           disabled={pending}
-          className="rounded-lg bg-background px-3 text-base md:text-base"
+          className="rounded-xl bg-surface px-3 text-base md:text-base"
         />
       </div>
 
@@ -88,11 +88,11 @@ export function CreateLinkForm() {
           placeholder="Deixa em branco para valor livre"
           inputMode="decimal"
           disabled={pending}
-          className="h-11 rounded-lg bg-background px-3 text-base md:text-base"
+          className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
         />
       </div>
 
-      <Button type="submit" disabled={pending} className="h-11 rounded-lg text-sm font-semibold">
+      <Button type="submit" disabled={pending} className="h-11 w-full text-sm font-bold">
         {pending ? (
           <>
             <Loader2 className="size-4 animate-spin" />

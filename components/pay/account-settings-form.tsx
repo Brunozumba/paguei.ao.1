@@ -60,7 +60,7 @@ export function AccountSettingsForm({
           maxLength={80}
           required
           disabled={pending}
-          className="h-11 rounded-lg bg-background px-3 text-base md:text-base"
+          className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
         />
         <p className="text-xs text-muted-foreground">Aparece no checkout dos teus clientes.</p>
       </div>
@@ -75,7 +75,7 @@ export function AccountSettingsForm({
             placeholder="923 456 789"
             maxLength={24}
             disabled={pending}
-            className="h-11 rounded-lg bg-background px-3 text-base md:text-base"
+            className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -88,13 +88,13 @@ export function AccountSettingsForm({
             placeholder="https://omeunegocio.ao"
             maxLength={160}
             disabled={pending}
-            className="h-11 rounded-lg bg-background px-3 text-base md:text-base"
+            className="h-11 rounded-xl bg-surface px-3 text-base md:text-base"
           />
         </div>
       </div>
 
       <div className="flex justify-end border-t border-border pt-4">
-        <Button type="submit" disabled={pending} className="h-11 rounded-lg px-5 text-sm font-semibold">
+        <Button type="submit" disabled={pending} className="h-11 px-6 text-sm font-bold">
           {pending ? (
             <>
               <Loader2 className="size-4 animate-spin" />

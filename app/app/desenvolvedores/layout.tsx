@@ -20,7 +20,7 @@ export default function DevelopersLayout({
           <Link
             href="/docs"
             target="_blank"
-            className={cn(buttonVariants({ variant: 'outline' }), 'h-10 gap-2 rounded-lg px-3.5')}
+            className={cn(buttonVariants({ variant: 'outline' }), 'h-10 gap-2 px-4')}
           >
             <BookOpen className="size-4" />
             Documentação

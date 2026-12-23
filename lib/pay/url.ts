@@ -1,6 +1,7 @@
+import { cache } from 'react'
 import { headers } from 'next/headers'
 
-export async function getBaseUrl(): Promise<string> {
+export const getBaseUrl = cache(async (): Promise<string> => {
   const store = await headers()
   const host = store.get('x-forwarded-host') ?? store.get('host')
   if (host) {
@@ -14,7 +15,7 @@ export async function getBaseUrl(): Promise<string> {
     process.env.V0_RUNTIME_URL ??
     'http://localhost:3000'
   return fallback.startsWith('http') ? fallback : `https://${fallback}`
-}
+})
 
 export function baseUrlFromRequest(request: Request): string {
   const url = new URL(request.url)

@@ -62,11 +62,13 @@ export function LinkCard({ link, baseUrl }: { link: LinkCardData; baseUrl: strin
   }
 
   return (
-    <article className="rounded-xl border border-border bg-surface p-5">
+    <article className="panel p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold tracking-[-0.02em] text-ink">{link.title}</h3>
+            <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-ink">
+              {link.title}
+            </h3>
             <span
               className={
                 active
@@ -114,7 +116,7 @@ export function LinkCard({ link, baseUrl }: { link: LinkCardData; baseUrl: strin
           href={`/pagar/${link.slug}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-3.5 text-xs font-bold text-ink transition-colors hover:bg-stage focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           Abrir
           <ExternalLink className="size-3.5" />
@@ -127,7 +129,7 @@ export function LinkCard({ link, baseUrl }: { link: LinkCardData; baseUrl: strin
           variant="outline"
           onClick={() => setShowEmbed((visible) => !visible)}
           aria-expanded={showEmbed}
-          className="h-9 gap-1.5 rounded-lg text-xs"
+          className="h-9 gap-1.5 px-3.5 text-xs"
         >
           <Code2 className="size-3.5" />
           {showEmbed ? 'Esconder iframe' : 'Embutir no site'}
@@ -137,7 +139,7 @@ export function LinkCard({ link, baseUrl }: { link: LinkCardData; baseUrl: strin
           variant="ghost"
           onClick={toggleStatus}
           disabled={busy || pending}
-          className="h-9 gap-1.5 rounded-lg text-xs text-muted-foreground hover:text-ink"
+          className="h-9 gap-1.5 px-3 text-xs text-muted-foreground hover:text-ink"
         >
           {busy || pending ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -154,7 +156,7 @@ export function LinkCard({ link, baseUrl }: { link: LinkCardData; baseUrl: strin
       </div>
 
       {showEmbed ? (
-        <div className="mt-3 rounded-lg border border-ink bg-ink p-3">
+        <div className="mt-3 rounded-2xl border border-ink bg-ink p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-[0.65rem] tracking-wide text-paper/55 uppercase">
               Checkout embutido

@@ -16,8 +16,7 @@ export const metadata: Metadata = {
 }
 
 export default async function DeveloperKeysPage() {
-  const account = await requireAccount()
-  const baseUrl = await getBaseUrl()
+  const [account, baseUrl] = await Promise.all([requireAccount(), getBaseUrl()])
 
   const keys: ApiKeyView[] = account.keys.map((key) => ({
     id: key.id,
@@ -36,7 +35,7 @@ export default async function DeveloperKeysPage() {
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold tracking-[-0.025em] text-ink">Chaves de API</h2>
+            <h2 className="font-display text-xl font-extrabold tracking-[-0.03em] text-ink">Chaves de API</h2>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               A tua chave <code className="font-mono text-xs">sk_live_…</code> é gerada
               automaticamente quando crias a conta. Usa-a apenas no teu servidor, no header{' '}
@@ -56,15 +55,15 @@ export default async function DeveloperKeysPage() {
           ))}
         </div>
 
-        <div className="rounded-xl border border-border bg-surface p-4">
+        <div className="panel p-4">
           <p className="mb-2 text-sm font-medium text-ink">Criar outra chave</p>
           <CreateApiKeyForm />
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
-          <h2 className="text-lg font-semibold tracking-[-0.025em] text-ink">Formas de integrar</h2>
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <div className="panel p-5 sm:p-6">
+          <h2 className="font-display text-xl font-extrabold tracking-[-0.03em] text-ink">Formas de integrar</h2>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             API REST, MCP para agentes, checkout alojado e checkout embutido por iframe. Escolhe o
             separador para copiar o código.
@@ -75,7 +74,7 @@ export default async function DeveloperKeysPage() {
         </div>
 
         <div className="flex flex-col gap-3">
-          <div className="rounded-xl border border-border bg-surface p-5">
+          <div className="panel p-5">
             <p className="label-mono text-muted-foreground">Endpoint base</p>
             <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-background/70 px-3 py-2">
               <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{baseUrl}</code>
@@ -83,7 +82,7 @@ export default async function DeveloperKeysPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-surface p-5">
+          <div className="panel p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Radio className="size-4 text-brand" />
               MCP para agentes
@@ -107,9 +106,11 @@ export default async function DeveloperKeysPage() {
             </Link>
           </div>
 
-          <div className="rounded-xl border border-ink bg-ink p-5 text-paper">
-            <p className="flex items-center gap-2 text-sm font-semibold text-paper">
-              <Terminal className="size-4 text-paper/70" />
+          <div className="panel-dark p-5">
+            <p className="flex items-center gap-2 font-display text-base font-extrabold text-paper">
+              <span className="inline-flex size-8 items-center justify-center rounded-full bg-sun text-ink">
+                <Terminal className="size-4" />
+              </span>
               Próximo passo
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-paper/65">
@@ -118,7 +119,7 @@ export default async function DeveloperKeysPage() {
             </p>
             <Link
               href="/app/desenvolvedores/webhooks"
-              className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-paper px-3 text-sm font-semibold text-ink transition-colors hover:bg-paper/90 focus-visible:ring-3 focus-visible:ring-paper/40 focus-visible:outline-none"
+              className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-sun px-4 text-sm font-bold text-ink shadow-[0_3px_0_0_rgba(0,0,0,0.35)] transition-all hover:bg-sun active:translate-y-[2px] active:shadow-none focus-visible:ring-3 focus-visible:ring-paper/40 focus-visible:outline-none"
             >
               Configurar webhooks
             </Link>
