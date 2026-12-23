@@ -45,7 +45,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
     const cleanEmail = email.trim().toLowerCase()
 
     if (isSignUp && cleanName.length < 2) {
-      setError('Escreve o teu nome para criarmos a tua conta.')
+      setError('Escreve o teu nome para criarmos a conta.')
       return
     }
     if (!EMAIL_PATTERN.test(cleanEmail)) {
@@ -83,16 +83,14 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
 
   return (
     <div className="reveal w-full">
-      <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">
-        {isSignUp ? 'Criar conta' : 'Entrar'}
-      </p>
-      <h1 className="mt-3 font-display text-4xl leading-[0.98] font-extrabold tracking-[-0.045em] text-balance text-ink sm:text-5xl">
-        {isSignUp ? 'Abre a tua conta.' : 'Bem-vindo de volta.'}
+      <p className="label-mono text-brand">{isSignUp ? 'Criar conta' : 'Entrar'}</p>
+      <h1 className="mt-3 text-3xl leading-[1.05] font-semibold tracking-[-0.04em] text-balance text-ink sm:text-4xl">
+        {isSignUp ? 'Cria a tua conta de comerciante.' : 'Bem-vindo de volta.'}
       </h1>
-      <p className="mt-3 leading-relaxed text-pretty text-muted-foreground">
+      <p className="mt-3 text-sm leading-relaxed text-pretty text-muted-foreground">
         {isSignUp
-          ? 'Em segundos tens um @paguei e uma carteira pronta para carregares com Multicaixa Express ou referência bancária.'
-          : 'Entra para ver o teu saldo, transferir e receber.'}
+          ? 'A tua chave de API é gerada automaticamente. Configura webhooks, cria cobranças e recebe por Multicaixa Express ou referência bancária.'
+          : 'Entra para veres pagamentos, chaves de API, webhooks e o consumo da tua integração.'}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8" noValidate>
@@ -110,7 +108,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
 
           {isSignUp ? (
             <Field>
-              <FieldLabel htmlFor="name">Nome completo</FieldLabel>
+              <FieldLabel htmlFor="name">Nome</FieldLabel>
               <Input
                 id="name"
                 name="name"
@@ -122,7 +120,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
                 maxLength={80}
                 required
                 disabled={pending}
-                className="h-11 rounded-xl bg-background px-3.5 text-base md:text-base"
+                className="h-11 rounded-lg bg-background px-3.5 text-base md:text-base"
               />
             </Field>
           ) : null}
@@ -143,7 +141,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
               maxLength={160}
               required
               disabled={pending}
-              className="h-11 rounded-xl bg-background px-3.5 text-base md:text-base"
+              className="h-11 rounded-lg bg-background px-3.5 text-base md:text-base"
             />
           </Field>
 
@@ -167,7 +165,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
                 maxLength={128}
                 required
                 disabled={pending}
-                className="h-11 rounded-xl bg-background pr-12 pl-3.5 text-base md:text-base"
+                className="h-11 rounded-lg bg-background pr-12 pl-3.5 text-base md:text-base"
               />
               <button
                 type="button"
@@ -180,16 +178,14 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
               </button>
             </div>
             {isSignUp ? (
-              <FieldDescription>
-                Usa letras, números e símbolos. Guarda-a num sítio seguro.
-              </FieldDescription>
+              <FieldDescription>Guarda-a num sítio seguro.</FieldDescription>
             ) : null}
           </Field>
 
           <Button
             type="submit"
             disabled={pending}
-            className="h-12 w-full rounded-xl text-base font-semibold"
+            className="h-12 w-full rounded-lg text-base font-semibold"
           >
             {pending ? (
               <>
@@ -197,7 +193,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
                 {isSignUp ? 'A criar conta...' : 'A entrar...'}
               </>
             ) : isSignUp ? (
-              'Criar conta grátis'
+              'Criar conta e gerar chave'
             ) : (
               'Entrar na minha conta'
             )}
@@ -211,7 +207,7 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
           href={switchHref}
           className="font-semibold text-ink underline decoration-brand decoration-2 underline-offset-4 transition-colors hover:text-brand"
         >
-          {isSignUp ? 'Entrar' : 'Criar conta grátis'}
+          {isSignUp ? 'Entrar' : 'Criar conta'}
         </Link>
       </p>
     </div>

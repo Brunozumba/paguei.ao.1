@@ -1,9 +1,0 @@
-export const MIN_AMOUNT_CENTS = 100
-export const MAX_AMOUNT_CENTS = 1_000_000_000
-export const MOMENU_MIN_AMOUNT_CENTS = 10_000
-export const LINK_PENDING_WINDOW_MINUTES = 10
-export const TRANSFER_NOTE_MAX_LENGTH = 140
-export const LINK_TITLE_MAX_LENGTH = 80
-export const LINK_DESCRIPTION_MAX_LENGTH = 280
-
-export const CURRENCY_LABEL = 'AOA'

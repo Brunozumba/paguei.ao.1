@@ -2,11 +2,11 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { AuthForm } from '@/components/auth/auth-form'
 import { AuthShell } from '@/components/auth/auth-shell'
-import { getOptionalSession } from '@/lib/paguei/account'
+import { getOptionalSession } from '@/lib/pay/account'
 
 export const metadata: Metadata = {
   title: 'Entrar',
-  description: 'Entra na tua conta Paguei para transferir, cobrar e receber.',
+  description: 'Entra na tua conta Paguei para gerir pagamentos, cobranças, chaves de API e webhooks.',
 }
 
 function resolveNext(raw: string | string[] | undefined): string {

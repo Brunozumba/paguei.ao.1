@@ -1,6 +1,6 @@
 import { localPhone } from '@/lib/momenu/phone'
 
-const MOMENU_BASE_URL = 'https://api.momenu.online'
+const MOMENU_BASE_URL = process.env.MOMENU_BASE_URL?.trim() || 'https://api.momenu.online'
 const REQUEST_TIMEOUT_MS = 20_000
 
 export type MomenuErrorKind = 'config' | 'provider' | 'unknown'
@@ -17,6 +17,11 @@ export type CreateMomenuPaymentInput = {
   amountCents: number
   phone: string
   productName: string
+  merchantReference?: string | null
+  customer?: {
+    name?: string | null
+    nif?: string | null
+  }
 }
 
 export type CreatedMomenuPayment =
@@ -211,6 +216,19 @@ function buildProductBody(input: CreateMomenuPaymentInput) {
   }
 }
 
+function buildCustomer(input: CreateMomenuPaymentInput) {
+  const customer: Record<string, string> = { phone: localPhone(input.phone) }
+  const name = input.customer?.name?.trim()
+  const nif = input.customer?.nif?.trim()
+  // MoMenu only prints a named customer when a real NIF is present;
+  // otherwise the invoice is issued to Consumidor Final.
+  if (name && nif && nif !== '999999999') {
+    customer.name = name.slice(0, 120)
+    customer.nif = nif
+  }
+  return customer
+}
+
 export async function createMomenuMcxPayment(
   input: CreateMomenuPaymentInput,
 ): Promise<CreatedMomenuPayment> {
@@ -224,9 +242,9 @@ export async function createMomenuMcxPayment(
     body: JSON.stringify({
       paymentInfo: { amount, phoneNumber: input.phone },
       products: [product],
-      customer: { phone: localPhone(input.phone) },
+      customer: buildCustomer(input),
       instantWithdraw: true,
-      merchantReferenceId: input.paymentId,
+      merchantReferenceId: (input.merchantReference ?? input.paymentId).slice(0, 200),
       externalReference: input.paymentId,
     }),
   })
@@ -329,9 +347,9 @@ export async function createMomenuReferencePayment(
     body: JSON.stringify({
       paymentInfo: { amount },
       products: [product],
-      customer: { phone: localPhone(input.phone) },
+      customer: buildCustomer(input),
       instantWithdraw: true,
-      merchantReferenceId: input.paymentId,
+      merchantReferenceId: (input.merchantReference ?? input.paymentId).slice(0, 200),
       externalReference: input.paymentId,
     }),
   })

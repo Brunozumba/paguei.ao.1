@@ -1,12 +1,26 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { CircularStamp } from '@/components/brand/stamp'
 import { Logo } from '@/components/brand/logo'
+
+const SNIPPET = `POST /api/v1/payments
+Authorization: Bearer sk_live_...
+
+{
+  "amount": 2500,
+  "method": "mcx",
+  "phone": "923456789"
+}
+
+→ 201 Created
+{
+  "id": "pay_4c9a...",
+  "status": "pending",
+  "currency": "AOA"
+}`
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-surface lg:grid lg:grid-cols-[1fr_0.92fr]">
+    <div className="min-h-screen bg-surface lg:grid lg:grid-cols-[1fr_0.95fr]">
       <div className="flex min-h-screen flex-col px-5 py-6 sm:px-8 lg:px-12">
         <div className="flex items-center justify-between gap-4">
           <Logo />
@@ -24,57 +38,59 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </main>
 
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Pagamentos com Multicaixa Express e referência bancária, através da
-          MoMenu.
+          Pagamentos em Kwanzas com Multicaixa Express e referência bancária através da MoMenu.
         </p>
       </div>
 
       <aside
         aria-hidden="true"
-        className="relative hidden overflow-hidden bg-ink text-surface lg:block"
+        className="relative hidden overflow-hidden bg-ink text-paper lg:flex lg:flex-col lg:justify-between"
       >
-        <div className="bg-dotgrid-light absolute inset-0 opacity-30" />
-        <div className="relative flex h-full flex-col justify-between gap-10 p-10 xl:p-12">
-          <div className="relative mx-auto w-full max-w-sm">
-            <div className="absolute inset-0 translate-x-3 translate-y-3 rotate-2 rounded-[2rem] bg-brand" />
-            <div className="relative aspect-[4/5] -rotate-1 overflow-hidden rounded-[2rem] border-4 border-surface bg-muted">
-              <Image
-                src="/images/paguei-cover.png"
-                alt=""
-                fill
-                sizes="(min-width: 1024px) 420px, 100vw"
-                className="object-cover"
-              />
-            </div>
-
-            <div className="absolute -top-6 -right-5 size-24">
-              <CircularStamp idSuffix="auth" className="size-full" />
-            </div>
-
-            <div className="absolute -bottom-6 -left-5 w-[232px] -rotate-2 rounded-2xl border border-ink/10 bg-surface p-4 text-ink shadow-2xl">
-              <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-                Recebido via link
-              </p>
-              <p className="mt-1 font-display text-2xl leading-none font-extrabold tracking-[-0.04em]">
-                + Kz 35.000,00
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Oficina Ngola · agora mesmo
-              </p>
-            </div>
-          </div>
-
+        <div className="bg-blueprint-dark absolute inset-0 opacity-70" />
+        <div className="relative flex h-full flex-col justify-between gap-10 p-10 xl:p-14">
           <div>
-            <p className="font-display text-4xl leading-[0.95] font-extrabold tracking-[-0.045em] text-balance xl:text-5xl">
-              Pago feito.
-              <br />
-              <span className="text-gold">Vida a andar.</span>
+            <p className="font-mono text-[0.68rem] tracking-[0.16em] text-paper/45 uppercase">
+              Paguei Developers
             </p>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-surface/65">
-              Transferências, links de pagamento e extrato em tempo real — num só
-              lugar, em Kwanzas.
+            <p className="mt-5 max-w-md text-4xl leading-[1.02] font-semibold tracking-[-0.045em] text-balance text-paper xl:text-5xl">
+              Receba em Kwanzas.
+              <br />
+              <span className="text-brand">Integre em minutos.</span>
+            </p>
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-paper/60">
+              Uma API, webhooks assinados, checkout embutido e MCP. Cada pagamento confirmado é
+              liquidado imediatamente na sua conta bancária.
             </p>
           </div>
+
+          <div className="rounded-xl border border-paper/12 bg-paper/[0.04] p-5">
+            <div className="flex items-center justify-between border-b border-paper/10 pb-3">
+              <span className="font-mono text-[0.65rem] tracking-wide text-paper/45 uppercase">
+                criar pagamento
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[0.62rem] tracking-wide text-money uppercase">
+                <span className="size-1.5 rounded-full bg-money" />
+                live
+              </span>
+            </div>
+            <pre className="mt-4 overflow-x-auto font-mono text-[0.72rem] leading-relaxed text-paper/80">
+              <code>{SNIPPET}</code>
+            </pre>
+          </div>
+
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-paper/10 pt-6">
+            {[
+              ['Multicaixa Express', 'Confirmação no telemóvel do cliente'],
+              ['Referência bancária', 'ATM e homebanking, com prazo'],
+              ['Liquidação imediata', 'Direto na conta, sem saldo retido'],
+              ['Webhooks assinados', 'HMAC-SHA-256 com repetição'],
+            ].map(([title, hint]) => (
+              <div key={title}>
+                <dt className="text-sm font-medium text-paper">{title}</dt>
+                <dd className="mt-0.5 text-xs leading-relaxed text-paper/50">{hint}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </aside>
     </div>

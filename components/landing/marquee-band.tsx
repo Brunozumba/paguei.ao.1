@@ -1,35 +1,30 @@
-const phrases = [
-  'Transferências na hora',
-  'Links de pagamento',
-  'Extrato em tempo real',
-  'Multicaixa Express e referências',
-  'Feito para Angola',
+import { Sparkles } from 'lucide-react'
+
+const ITEMS = [
+  'Sem empresa',
+  'Sem burocracia',
+  'Em 2 minutos',
+  'Multicaixa Express',
+  'Referência bancária',
+  'Dinheiro direto na conta',
+  'Sem mensalidade',
+  'Só 2% por venda',
 ]
 
-function MarqueeRow() {
-  return (
-    <div className="flex shrink-0 items-center gap-6 pr-6">
-      {phrases.map((phrase) => (
-        <span key={phrase} className="flex items-center gap-6">
-          <span className="font-display text-sm font-extrabold tracking-[0.16em] text-surface uppercase sm:text-base">
-            {phrase}
-          </span>
-          <span aria-hidden="true" className="size-2 rotate-45 bg-gold" />
-        </span>
-      ))}
-    </div>
-  )
-}
-
 export function MarqueeBand() {
+  const loop = [...ITEMS, ...ITEMS]
   return (
-    <div
-      aria-hidden="true"
-      className="overflow-hidden border-y border-ink bg-ink py-4 select-none"
-    >
-      <div className="animate-marquee flex w-max">
-        <MarqueeRow />
-        <MarqueeRow />
+    <div className="relative overflow-hidden border-y border-ink bg-ink py-3.5 text-paper">
+      <p className="sr-only">{ITEMS.join(' · ')}</p>
+      <div aria-hidden="true" className="animate-marquee flex w-max items-center gap-8 pr-8">
+        {loop.map((item, index) => (
+          <span key={`${item}-${index}`} className="flex items-center gap-8">
+            <span className="font-display text-lg font-bold tracking-[-0.02em] whitespace-nowrap sm:text-xl">
+              {item}
+            </span>
+            <Sparkles className="size-4 shrink-0 text-sun" />
+          </span>
+        ))}
       </div>
     </div>
   )

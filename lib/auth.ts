@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { db } from '@/lib/db'
 import * as schema from '@/lib/db/schema'
+import { provisionMerchant } from '@/lib/pay/provision'
 
 const devOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? 'http://localhost:3000')
   .split(',')
@@ -72,6 +73,24 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Every new account gets a merchant workspace and a live API key pair.
+        after: async (createdUser) => {
+          try {
+            await provisionMerchant({
+              id: createdUser.id,
+              name: createdUser.name,
+              email: createdUser.email,
+            })
+          } catch (error) {
+            console.error('[auth] merchant provisioning failed', error)
+          }
+        },
+      },
+    },
   },
   ...(baseURL ? { baseURL } : {}),
   trustedOrigins,
