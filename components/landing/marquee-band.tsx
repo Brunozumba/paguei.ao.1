@@ -1,5 +1,5 @@
 const phrases = [
-  'Transferências na hora',
+  'Recebes direto no teu IBAN',
   'Links de pagamento',
   'Extrato em tempo real',
   'Multicaixa Express e referências',

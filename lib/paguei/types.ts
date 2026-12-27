@@ -14,35 +14,22 @@ export type LinkSummary = {
   path: string
 }
 
-export type TransferReceipt = {
-  reference: string
-  amountCents: number
-  recipientName: string
-  recipientTag: string
-  recipientKind: 'paguei' | 'external'
-  note: string | null
-  createdAt: string
-  newBalanceCents: number
-}
-
-export type PayReceipt = {
-  reference: string
-  amountCents: number
-  title: string
-  recipientName: string
-  recipientTag: string
-  paidAt: string
-  newBalanceCents: number
-  linkPath: string
-}
-
 export type MomenuMethod = 'mcx' | 'reference'
-export type MomenuPaymentKind = 'topup' | 'link'
 export type MomenuPaymentStatus = 'pending' | 'paid' | 'failed'
+export type SplitStatus = 'pending' | 'processing' | 'completed' | 'partial' | 'failed'
+
+export type PaymentSplitSummary = {
+  splitStatus: string | null
+  feeCents: number | null
+  netCents: number | null
+  platformFeeCents: number | null
+  beneficiaryCents: number | null
+  splitReason: string | null
+  platformInvoiceUrl: string | null
+}
 
 export type PaymentIntentSummary = {
   id: string
-  kind: MomenuPaymentKind
   method: MomenuMethod
   status: MomenuPaymentStatus
   amountCents: number
@@ -54,7 +41,26 @@ export type PaymentIntentSummary = {
   invoiceUrl: string | null
   failureReason: string | null
   paidAt: string | null
-  newBalanceCents: number | null
+  split: PaymentSplitSummary | null
+}
+
+export type ReceivedPaymentRow = {
+  id: string
+  linkTitle: string | null
+  method: string
+  amountCents: number
+  feeCents: number | null
+  netCents: number | null
+  platformFeeCents: number | null
+  beneficiaryCents: number | null
+  splitStatus: string | null
+  splitReason: string | null
+  platformInvoiceUrl: string | null
+  invoiceUrl: string | null
+  transactionId: string | null
+  referenceNumber: string | null
+  phoneNumber: string
+  paidAt: Date | null
 }
 
 export type ActionResult<T> =

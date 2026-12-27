@@ -1,4 +1,5 @@
 import { localPhone } from '@/lib/momenu/phone'
+import { parseMomenuSplit, type MomenuSplit } from '@/lib/momenu/split'
 
 const MOMENU_BASE_URL = 'https://api.momenu.online'
 const REQUEST_TIMEOUT_MS = 20_000
@@ -12,11 +13,20 @@ export type MomenuRequestError = {
   message: string
 }
 
+export type MomenuSplitRecipient = {
+  iban: string
+  beneficiaryName: string
+  beneficiaryNif: string
+  commissionPercent: number
+  description: string
+}
+
 export type CreateMomenuPaymentInput = {
   paymentId: string
   amountCents: number
   phone: string
   productName: string
+  split: MomenuSplitRecipient
 }
 
 export type CreatedMomenuPayment =
@@ -30,6 +40,7 @@ export type CreatedMomenuPayment =
       dueDate: string | null
       invoiceUrl: string | null
       failureReason: string | null
+      split: MomenuSplit | null
     }
   | MomenuRequestError
 
@@ -42,6 +53,7 @@ export type MomenuStatusResult =
       invoiceUrl: string | null
       paidAt: string | null
       failureReason: string | null
+      split: MomenuSplit | null
     }
   | MomenuRequestError
 
@@ -54,10 +66,12 @@ const CONFIG_CODES = new Set([
   'INSTANT_WITHDRAW_REQUIRED',
   'WEBHOOK_REQUIRED',
   'FE_CONFIG_REQUIRED',
-  'MISSING_RESTAURANT_ID',
   'ACCOUNT_DISABLED',
   'EMAIL_VERIFICATION_REQUIRED',
   'GENERATED_API_KEY_REQUIRED',
+  'SPLIT_NOT_SUPPORTED',
+  'SPLIT_BENEFICIARY_REQUIRED',
+  'SPLIT_DESCRIPTION_REQUIRED',
 ])
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -77,6 +91,17 @@ const ERROR_MESSAGES: Record<string, string> = {
   INSTANT_WITHDRAW_REQUIRED: 'A configuração de pagamento está incompleta na MoMenu.',
   WEBHOOK_REQUIRED: 'Falta configurar o URL de webhook na conta MoMenu.',
   FE_CONFIG_REQUIRED: 'A facturação electrónica não está activa na conta MoMenu.',
+  SPLIT_NOT_SUPPORTED:
+    'O split ainda não está activo na conta MoMenu do Paguei. Contacta o suporte.',
+  SPLIT_INVALID_IBAN:
+    'O IBAN de recebimento não é válido. Corrige-o na tua conta e tenta novamente.',
+  SPLIT_INVALID_VALUE: 'A comissão configurada não é aceite pela MoMenu.',
+  SPLIT_LEG_BELOW_MINIMUM:
+    'O valor é demasiado baixo para o split. O mínimo é Kz 2.600,00.',
+  SPLIT_BENEFICIARY_REQUIRED:
+    'Faltam o nome e o NIF do beneficiário para o split. Atualiza-os na tua conta.',
+  SPLIT_DESCRIPTION_REQUIRED:
+    'A configuração do split está incompleta na MoMenu. Contacta o suporte.',
   RATE_LIMIT_EXCEEDED: 'Demasiados pedidos. Aguarda alguns segundos e tenta novamente.',
   PAYMENT_RATE_LIMIT_EXCEEDED:
     'Demasiados pedidos de pagamento. Aguarda alguns segundos e tenta novamente.',
@@ -197,17 +222,32 @@ async function momenuFetch(
   }
 }
 
-function buildProductBody(input: CreateMomenuPaymentInput) {
+function buildPaymentBody(input: CreateMomenuPaymentInput, includePhoneInPaymentInfo: boolean) {
   const amount = centsToKz(input.amountCents)
   const productName = input.productName.trim().slice(0, 120) || 'Pagamento Paguei'
   return {
-    amount,
-    product: {
-      id: input.paymentId,
-      productName,
-      productPrice: amount,
-      productQuantity: 1,
-    },
+    paymentInfo: includePhoneInPaymentInfo
+      ? { amount, phoneNumber: input.phone }
+      : { amount },
+    products: [
+      {
+        id: input.paymentId,
+        productName,
+        productPrice: amount,
+        productQuantity: 1,
+      },
+    ],
+    customer: { phone: localPhone(input.phone) },
+    instantWithdraw: true,
+    split: true,
+    iban: input.split.iban,
+    isPercent: true,
+    value: input.split.commissionPercent,
+    beneficiaryName: input.split.beneficiaryName,
+    beneficiaryNif: input.split.beneficiaryNif,
+    description: input.split.description,
+    merchantReferenceId: input.paymentId,
+    externalReference: input.paymentId,
   }
 }
 
@@ -217,18 +257,10 @@ export async function createMomenuMcxPayment(
   const headers = buildHeaders(input.paymentId)
   if (!headers) return configError()
 
-  const { amount, product } = buildProductBody(input)
   const result = await momenuFetch('mcx', '/api/payment/mcx', {
     method: 'POST',
     headers,
-    body: JSON.stringify({
-      paymentInfo: { amount, phoneNumber: input.phone },
-      products: [product],
-      customer: { phone: localPhone(input.phone) },
-      instantWithdraw: true,
-      merchantReferenceId: input.paymentId,
-      externalReference: input.paymentId,
-    }),
+    body: JSON.stringify(buildPaymentBody(input, true)),
   })
   if (!result.ok) return result
   const response = result.response
@@ -245,6 +277,7 @@ export async function createMomenuMcxPayment(
 
   const declared = asString(body.status)?.toLowerCase() ?? null
   const invoiceUrl = asString(body.invoiceUrl)
+  const split = parseMomenuSplit(body.split)
 
   if (declared === 'paid') {
     return {
@@ -257,6 +290,7 @@ export async function createMomenuMcxPayment(
       dueDate: null,
       invoiceUrl,
       failureReason: null,
+      split,
     }
   }
   if (declared === 'failed' || declared === 'cancelled' || declared === 'expired') {
@@ -270,6 +304,7 @@ export async function createMomenuMcxPayment(
       dueDate: null,
       invoiceUrl,
       failureReason: asString(body.failureReason) ?? declared,
+      split,
     }
   }
 
@@ -287,6 +322,7 @@ export async function createMomenuMcxPayment(
       dueDate: null,
       invoiceUrl: invoiceUrl ?? check.invoiceUrl,
       failureReason: null,
+      split: check.split ?? split,
     }
   }
   if (check.ok && check.status === 'failed') {
@@ -300,6 +336,7 @@ export async function createMomenuMcxPayment(
       dueDate: null,
       invoiceUrl,
       failureReason: check.failureReason ?? 'failed',
+      split: check.split ?? split,
     }
   }
 
@@ -313,6 +350,7 @@ export async function createMomenuMcxPayment(
     dueDate: null,
     invoiceUrl,
     failureReason: null,
+    split: split ?? (check.ok ? check.split : null),
   }
 }
 
@@ -322,18 +360,10 @@ export async function createMomenuReferencePayment(
   const headers = buildHeaders(input.paymentId)
   if (!headers) return configError()
 
-  const { amount, product } = buildProductBody(input)
   const result = await momenuFetch('reference', '/api/payment/reference', {
     method: 'POST',
     headers,
-    body: JSON.stringify({
-      paymentInfo: { amount },
-      products: [product],
-      customer: { phone: localPhone(input.phone) },
-      instantWithdraw: true,
-      merchantReferenceId: input.paymentId,
-      externalReference: input.paymentId,
-    }),
+    body: JSON.stringify(buildPaymentBody(input, false)),
   })
   if (!result.ok) return result
   const response = result.response
@@ -358,8 +388,9 @@ export async function createMomenuReferencePayment(
     referenceNumber,
     entity,
     dueDate: asString(body.dueDate),
-    invoiceUrl: null,
+    invoiceUrl: asString(body.invoiceUrl),
     failureReason: null,
+    split: parseMomenuSplit(body.split),
   }
 }
 
@@ -395,5 +426,6 @@ export async function getMomenuPaymentStatus(
     invoiceUrl: asString(body.invoiceUrl),
     paidAt: asString(body.paidAt),
     failureReason: asString(body.failureReason),
+    split: parseMomenuSplit(body.split),
   }
 }

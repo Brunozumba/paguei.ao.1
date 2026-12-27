@@ -5,7 +5,7 @@ import { CircularStamp } from '@/components/brand/stamp'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-const highlights = ['Transferências na hora', 'Links de pagamento', 'Extrato exportável']
+const highlights = ['Multicaixa Express', 'Referência bancária', 'Dinheiro direto no teu IBAN']
 
 export function Hero() {
   return (
@@ -19,7 +19,7 @@ export function Hero() {
         <div className="reveal">
           <p className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-surface/70 px-3.5 py-1.5 text-xs font-semibold tracking-[0.02em] text-ink">
             <span aria-hidden="true" className="size-2 rounded-full bg-brand" />
-            Carteira digital feita para Angola
+            Pagamentos para quem vende em Angola
           </p>
 
           <h1 className="mt-6 font-display text-[3.35rem] leading-[0.9] font-extrabold tracking-[-0.055em] text-balance text-ink sm:text-7xl lg:text-[5.1rem]">
@@ -28,9 +28,10 @@ export function Hero() {
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
-            O Paguei é a carteira digital angolana para transferir, cobrar com
-            links e receber em segundos. Com o teu @paguei, o dinheiro anda ao
-            teu ritmo — do Kilamba à Maianga.
+            O Paguei é a forma mais simples de cobrar em Angola: crias um link,
+            o cliente paga com Multicaixa Express ou referência e o dinheiro cai
+            direto na tua conta bancária. Sem carteira, sem espera — do Kilamba
+            à Maianga.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -57,8 +58,9 @@ export function Hero() {
           </div>
 
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Carregas com <strong className="font-semibold text-ink">Multicaixa Express</strong> ou
-            referência bancária e pagas em segundos. Sem cartão, sem complicações.
+            O cliente paga sem conta, com{' '}
+            <strong className="font-semibold text-ink">Multicaixa Express</strong> ou
+            referência bancária. A MoMenu retém 2% e o Paguei 2% por pagamento.
           </p>
 
           <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5">
@@ -112,7 +114,7 @@ export function Hero() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[0.68rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-                Saldo Paguei
+                Recebido hoje
               </span>
               <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold text-gold-foreground">
                 AOA
@@ -126,11 +128,11 @@ export function Hero() {
                 <ArrowDownLeft className="size-4" strokeWidth={2.5} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-ink">Tasca da Dona Rosa</p>
-                <p className="text-[11px] text-muted-foreground">Recebido agora</p>
+                <p className="truncate text-xs font-semibold text-ink">Loja da Dona Rosa</p>
+                <p className="text-[11px] text-muted-foreground">Multicaixa Express · no IBAN</p>
               </div>
               <p className="font-display text-sm font-bold whitespace-nowrap text-ink">
-                + Kz 8.500
+                + Kz 8.160
               </p>
             </div>
           </div>

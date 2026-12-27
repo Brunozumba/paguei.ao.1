@@ -5,9 +5,7 @@ import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard,
   Link2,
-  Plus,
   ReceiptText,
-  Send,
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
@@ -26,10 +24,8 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { href: '/app', label: 'Visão geral', shortLabel: 'Início', icon: LayoutDashboard, exact: true },
-  { href: '/app/transferir', label: 'Transferir', shortLabel: 'Enviar', icon: Send },
   { href: '/app/receber', label: 'Receber', shortLabel: 'Receber', icon: Link2 },
-  { href: '/app/carregar', label: 'Carregar saldo', shortLabel: 'Carregar', icon: Plus },
-  { href: '/app/atividade', label: 'Atividade', shortLabel: 'Extrato', icon: ReceiptText },
+  { href: '/app/recebimentos', label: 'Recebimentos', shortLabel: 'Extrato', icon: ReceiptText },
   { href: '/app/conta', label: 'Conta', shortLabel: 'Conta', icon: UserRound },
 ]
 
@@ -97,8 +93,8 @@ export function AppShell({
               Pagamentos
             </p>
             <p className="mt-2 text-xs leading-relaxed text-sidebar-foreground/60">
-              Carrega a tua carteira com Multicaixa Express ou referência
-              bancária, através da MoMenu.
+              O cliente paga com Multicaixa Express ou referência. O valor cai
+              direto no teu IBAN pelo split da MoMenu: 2% Paguei, 2% MoMenu.
             </p>
           </div>
         </div>
@@ -143,7 +139,7 @@ export function AppShell({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur-md lg:hidden"
         style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
       >
-        <ul className="mx-auto grid max-w-lg grid-cols-6 px-1 pt-1">
+        <ul className="mx-auto grid max-w-sm grid-cols-4 px-1 pt-1">
           {navItems.map((item) => {
             const active = isActive(pathname, item)
             const Icon = item.icon

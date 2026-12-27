@@ -6,7 +6,7 @@ import { getOptionalSession } from '@/lib/paguei/account'
 
 export const metadata: Metadata = {
   title: 'Entrar',
-  description: 'Entra na tua conta Paguei para transferir, cobrar e receber.',
+  description: 'Entra na tua conta Paguei para criares links de pagamento e ver os teus recebimentos.',
 }
 
 function resolveNext(raw: string | string[] | undefined): string {

@@ -1,18 +1,10 @@
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { paymentLinks, profiles, transactions, user } from '@/lib/db/schema'
+import { momenuPayments, paymentLinks, profiles, user } from '@/lib/db/schema'
 import { luandaDayKey } from '@/lib/paguei/format'
+import type { ReceivedPaymentRow } from '@/lib/paguei/types'
 
-export type TransactionRow = typeof transactions.$inferSelect
 export type PaymentLinkRow = typeof paymentLinks.$inferSelect
-export type TransactionFilter = 'all' | 'in' | 'out'
-
-export const TRANSACTION_TYPE_LABELS: Record<string, string> = {
-  welcome_bonus: 'Bónus de boas-vindas',
-  topup: 'Carregamento',
-  transfer: 'Transferência',
-  payment_link: 'Link de pagamento',
-}
 
 export function startOfLuandaMonth(now: Date = new Date()): Date {
   const [year, month] = luandaDayKey(now).split('-')
@@ -23,45 +15,73 @@ export function startOfLuandaMonth(now: Date = new Date()): Date {
 export async function getMonthTotals(userId: string) {
   const [row] = await db
     .select({
-      inCents: sql<number>`coalesce(sum(case when ${transactions.direction} = 'in' then ${transactions.amountCents} else 0 end), 0)`.mapWith(
+      grossCents: sql<number>`coalesce(sum(${momenuPayments.amountCents}), 0)`.mapWith(Number),
+      momenuFeeCents: sql<number>`coalesce(sum(${momenuPayments.feeCents}), 0)`.mapWith(Number),
+      pagueiFeeCents: sql<number>`coalesce(sum(${momenuPayments.platformFeeCents}), 0)`.mapWith(
         Number,
       ),
-      outCents: sql<number>`coalesce(sum(case when ${transactions.direction} = 'out' then ${transactions.amountCents} else 0 end), 0)`.mapWith(
+      receivedCents: sql<number>`coalesce(sum(${momenuPayments.beneficiaryCents}), 0)`.mapWith(
         Number,
       ),
       count: sql<number>`count(*)`.mapWith(Number),
     })
-    .from(transactions)
+    .from(momenuPayments)
     .where(
       and(
-        eq(transactions.userId, userId),
-        gte(transactions.createdAt, startOfLuandaMonth()),
+        eq(momenuPayments.userId, userId),
+        eq(momenuPayments.status, 'paid'),
+        gte(momenuPayments.paidAt, startOfLuandaMonth()),
       ),
     )
 
   return {
-    inCents: row?.inCents ?? 0,
-    outCents: row?.outCents ?? 0,
+    grossCents: row?.grossCents ?? 0,
+    momenuFeeCents: row?.momenuFeeCents ?? 0,
+    pagueiFeeCents: row?.pagueiFeeCents ?? 0,
+    receivedCents: row?.receivedCents ?? 0,
     count: row?.count ?? 0,
   }
 }
 
-export async function getTransactions(
+export async function getReceivedPayments(
   userId: string,
-  options: { filter?: TransactionFilter; limit?: number } = {},
-): Promise<TransactionRow[]> {
-  const { filter = 'all', limit = 100 } = options
-  const conditions = [eq(transactions.userId, userId)]
-  if (filter === 'in' || filter === 'out') {
-    conditions.push(eq(transactions.direction, filter))
-  }
+  options: { limit?: number } = {},
+): Promise<ReceivedPaymentRow[]> {
+  const { limit = 100 } = options
 
-  return db
-    .select()
-    .from(transactions)
-    .where(and(...conditions))
-    .orderBy(desc(transactions.createdAt), desc(transactions.id))
+  const rows = await db
+    .select({
+      id: momenuPayments.id,
+      linkTitle: paymentLinks.title,
+      method: momenuPayments.method,
+      amountCents: momenuPayments.amountCents,
+      feeCents: momenuPayments.feeCents,
+      netCents: momenuPayments.netCents,
+      platformFeeCents: momenuPayments.platformFeeCents,
+      beneficiaryCents: momenuPayments.beneficiaryCents,
+      splitStatus: momenuPayments.splitStatus,
+      splitReason: momenuPayments.splitReason,
+      platformInvoiceUrl: momenuPayments.platformInvoiceUrl,
+      invoiceUrl: momenuPayments.invoiceUrl,
+      transactionId: momenuPayments.transactionId,
+      referenceNumber: momenuPayments.referenceNumber,
+      phoneNumber: momenuPayments.phoneNumber,
+      paidAt: momenuPayments.paidAt,
+    })
+    .from(momenuPayments)
+    .leftJoin(paymentLinks, eq(paymentLinks.id, momenuPayments.paymentLinkId))
+    .where(and(eq(momenuPayments.userId, userId), eq(momenuPayments.status, 'paid')))
+    .orderBy(desc(momenuPayments.paidAt), desc(momenuPayments.createdAt))
     .limit(limit)
+
+  return rows.map((row) => ({
+    ...row,
+    amountCents: Number(row.amountCents),
+    feeCents: row.feeCents == null ? null : Number(row.feeCents),
+    netCents: row.netCents == null ? null : Number(row.netCents),
+    platformFeeCents: row.platformFeeCents == null ? null : Number(row.platformFeeCents),
+    beneficiaryCents: row.beneficiaryCents == null ? null : Number(row.beneficiaryCents),
+  }))
 }
 
 export async function getLinksForUser(userId: string): Promise<PaymentLinkRow[]> {

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, Link2, Plus, Send } from 'lucide-react'
-import { BalanceCard } from '@/components/app/balance-card'
+import { ArrowRight, CircleAlert, Link2, Plus } from 'lucide-react'
 import { CopyButton } from '@/components/app/copy-button'
 import { MonthSummary } from '@/components/app/month-summary'
 import { PageHeader } from '@/components/app/page-header'
-import { TransactionRowItem } from '@/components/app/transaction-row'
+import { ReceivedCard } from '@/components/app/received-card'
+import { ReceivedPaymentRowItem } from '@/components/app/received-payment-row'
 import { buttonVariants } from '@/components/ui/button'
 import { requireAccount } from '@/lib/paguei/account'
 import {
@@ -17,8 +17,9 @@ import {
 import {
   getLinksForUser,
   getMonthTotals,
-  getTransactions,
+  getReceivedPayments,
 } from '@/lib/paguei/queries'
+import { isPayoutConfigured } from '@/lib/paguei/split'
 import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
@@ -30,11 +31,12 @@ export default async function DashboardPage() {
   const userId = account.user.id
 
   const [recent, totals, links] = await Promise.all([
-    getTransactions(userId, { limit: 5 }),
+    getReceivedPayments(userId, { limit: 5 }),
     getMonthTotals(userId),
     getLinksForUser(userId),
   ])
 
+  const payoutReady = isPayoutConfigured(account.profile)
   const activeLinks = links.filter((link) => link.status === 'active').slice(0, 3)
   const todayLabel = formatDateLong(new Date())
 
@@ -43,29 +45,61 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow={todayLabel}
         title={`${greeting()}, ${firstName(account.user.name)}.`}
-        description="Aqui está o teu dinheiro em movimento."
+        description="Os teus pagamentos, do cliente direto para a tua conta."
         action={
           <Link
-            href="/app/transferir"
+            href="/app/receber"
             className={cn(
               buttonVariants({ size: 'lg' }),
               'h-11 gap-2 rounded-full px-5 text-sm font-semibold',
             )}
           >
-            <Send className="size-4" />
-            Nova transferência
+            <Plus className="size-4" />
+            Novo link de pagamento
           </Link>
         }
       />
 
+      {!payoutReady ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-2xl border border-gold/60 bg-gold/20 p-4 text-sm leading-relaxed text-ink sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span className="flex items-start gap-3">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" />
+            <span>
+              Falta configurar o teu IBAN, nome de beneficiário e NIF. Sem isso, os
+              pagamentos não podem ser transferidos para a tua conta pelo split da
+              MoMenu.
+            </span>
+          </span>
+          <Link
+            href="/app/conta"
+            className={cn(
+              buttonVariants({ size: 'sm' }),
+              'h-9 shrink-0 rounded-full px-4 text-xs font-semibold',
+            )}
+          >
+            Configurar agora
+          </Link>
+        </div>
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:gap-5">
-        <BalanceCard
-          balanceCents={Number(account.wallet.balanceCents)}
+        <ReceivedCard
+          receivedCents={totals.receivedCents}
+          grossCents={totals.grossCents}
+          momenuFeeCents={totals.momenuFeeCents}
+          pagueiFeeCents={totals.pagueiFeeCents}
           tag={account.profile.tag}
+          payoutIban={account.profile.payoutIban}
+          payoutReady={payoutReady}
         />
         <MonthSummary
-          inCents={totals.inCents}
-          outCents={totals.outCents}
+          receivedCents={totals.receivedCents}
+          grossCents={totals.grossCents}
+          momenuFeeCents={totals.momenuFeeCents}
+          pagueiFeeCents={totals.pagueiFeeCents}
           count={totals.count}
         />
       </div>
@@ -74,29 +108,29 @@ export default async function DashboardPage() {
         <section className="rounded-[1.6rem] border border-border bg-surface p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-xl font-bold tracking-[-0.025em] text-ink">
-              Últimos movimentos
+              Últimos recebimentos
             </h2>
             <Link
-              href="/app/atividade"
+              href="/app/recebimentos"
               className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-ink transition-colors hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
-              Ver extrato
+              Ver todos
               <ArrowRight className="size-4" />
             </Link>
           </div>
 
           {recent.length > 0 ? (
-            <div className="mt-2 divide-y divide-border">
-              {recent.map((transaction) => (
-                <TransactionRowItem key={transaction.id} transaction={transaction} />
+            <ul className="mt-2 divide-y divide-border">
+              {recent.map((payment) => (
+                <ReceivedPaymentRowItem key={payment.id} payment={payment} />
               ))}
-            </div>
+            </ul>
           ) : (
             <div className="mt-5 rounded-2xl border border-dashed border-border bg-background/60 p-6 text-center">
-              <p className="font-medium text-ink">Ainda não há movimentos.</p>
+              <p className="font-medium text-ink">Ainda não recebeste pagamentos.</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Faz a tua primeira transferência para começares a ver o teu
-                extrato aqui.
+                Cria um link de pagamento e partilha-o. Quando alguém pagar, o valor
+                aparece aqui e cai na tua conta bancária.
               </p>
             </div>
           )}
@@ -153,8 +187,8 @@ export default async function DashboardPage() {
               </span>
               <p className="mt-3 font-medium text-ink">Ainda sem links ativos.</p>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Cria um link com valor fixo ou livre, partilha e recebe assim que
-                o pagamento entrar.
+                Cria um link com valor fixo ou livre, partilha e recebe diretamente na
+                tua conta bancária.
               </p>
               <Link
                 href="/app/receber"

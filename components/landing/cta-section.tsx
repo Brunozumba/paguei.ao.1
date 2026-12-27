@@ -18,12 +18,12 @@ export function CtaSection({ isAuthed }: { isAuthed: boolean }) {
                 Aberto para todos
               </p>
               <h2 className="mt-4 font-display text-4xl leading-[0.95] font-extrabold tracking-[-0.045em] text-balance sm:text-5xl lg:text-[3.6rem]">
-                A próxima coisa que pagas, paga com Paguei.
+                A próxima coisa que vendes, cobra com Paguei.
               </h2>
               <p className="mt-5 max-w-lg text-lg leading-relaxed text-pretty text-surface/70">
-                Cria a tua conta em segundos, carrega a carteira com Multicaixa
-                Express ou referência bancária e começa a transferir, cobrar e
-                receber à vontade.
+                Cria a tua conta em segundos, indica o teu IBAN e começa a
+                cobrar com links. O cliente paga com Multicaixa Express ou
+                referência e o dinheiro cai direto na tua conta.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">

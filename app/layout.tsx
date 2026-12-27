@@ -29,10 +29,10 @@ export const metadata: Metadata = {
     template: '%s · Paguei',
   },
   description:
-    'O Paguei é a carteira digital angolana para transferir, cobrar com links de pagamento e receber em segundos. Carrega com Multicaixa Express ou referência bancária.',
+    'O Paguei é a forma mais simples de cobrar em Angola: cria links de pagamento, recebe com Multicaixa Express ou referência bancária e o dinheiro cai direto no teu IBAN. A MoMenu faz o split automaticamente.',
   applicationName: 'Paguei',
   generator: 'v0.app',
-  keywords: ['Paguei', 'pagamentos', 'Angola', 'carteira digital', 'transferências', 'links de pagamento', 'Kwanza'],
+  keywords: ['Paguei', 'pagamentos', 'Angola', 'links de pagamento', 'Multicaixa Express', 'referência bancária', 'Kwanza'],
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
     apple: '/icon.svg',
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     siteName: 'Paguei',
     title: 'Paguei — pago feito, vida a andar',
     description:
-      'Transfere, cobra e recebe em segundos com o teu @paguei. Uma carteira digital feita para Angola.',
+      'Cria links de pagamento e recebe direto no teu IBAN. 2% MoMenu, 2% Paguei, o resto é teu.',
     images: [
       {
         url: '/images/paguei-cover.png',
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Paguei — pago feito, vida a andar',
     description:
-      'Transfere, cobra e recebe em segundos com o teu @paguei. Uma carteira digital feita para Angola.',
+      'Cria links de pagamento e recebe direto no teu IBAN. 2% MoMenu, 2% Paguei, o resto é teu.',
     images: ['/images/paguei-cover.png'],
   },
 }

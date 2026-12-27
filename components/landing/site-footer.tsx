@@ -17,8 +17,8 @@ export function SiteFooter() {
           <div className="max-w-sm">
             <Logo />
             <p className="mt-4 text-sm leading-relaxed text-pretty text-muted-foreground">
-              Pago feito, vida a andar. Uma carteira digital pensada para o dia a
-              dia de quem faz acontecer em Angola.
+              Pago feito, vida a andar. Pagamentos simples para quem vende e
+              trabalha em Angola.
             </p>
           </div>
 
@@ -38,10 +38,10 @@ export function SiteFooter() {
         <div className="mt-10 border-t border-border pt-6">
           <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
             <strong className="font-semibold text-ink/80">Pagamentos processados pela MoMenu.</strong>{' '}
-            Carregamentos e pagamentos com Multicaixa Express ou referência
-            bancária são confirmados pela MoMenu. O Paguei não guarda dados do
-            teu banco e as transferências entre contas Paguei são feitas dentro
-            da própria carteira.
+            Pagamentos com Multicaixa Express ou referência bancária são
+            confirmados pela MoMenu, que faz o split automaticamente: 2% para a
+            MoMenu, 2% para o Paguei e o resto direto no IBAN do vendedor. O
+            Paguei não guarda dinheiro nem dados bancários dos clientes.
           </p>
           <div className="mt-5 flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <span>© 2026 Paguei · Feito para Angola</span>

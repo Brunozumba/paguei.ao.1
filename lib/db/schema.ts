@@ -65,67 +65,13 @@ export const profiles = pgTable('profiles', {
   userId: text('userId').notNull().unique(),
   tag: text('tag').notNull().unique(),
   phone: text('phone'),
+  // Beneficiário M1 do split MoMenu: é para este IBAN que o valor de cada
+  // pagamento é transferido automaticamente.
+  payoutIban: text('payoutIban'),
+  payoutName: text('payoutName'),
+  payoutNif: text('payoutNif'),
   createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
 })
-
-export const wallets = pgTable('wallets', {
-  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
-  userId: text('userId').notNull().unique(),
-  balanceCents: bigint('balanceCents', { mode: 'number' }).notNull().default(0),
-  currency: text('currency').notNull().default('AOA'),
-  createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
-})
-
-export const transfers = pgTable(
-  'transfers',
-  {
-    id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
-    senderUserId: text('senderUserId').notNull(),
-    recipientUserId: text('recipientUserId'),
-    recipientName: text('recipientName').notNull(),
-    recipientTag: text('recipientTag').notNull(),
-    recipientKind: text('recipientKind').notNull(),
-    amountCents: bigint('amountCents', { mode: 'number' }).notNull(),
-    note: text('note'),
-    reference: text('reference').notNull().unique(),
-    idempotencyKey: text('idempotencyKey').notNull(),
-    createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    uniqueIndex('transfers_sender_idempotency_idx').on(
-      table.senderUserId,
-      table.idempotencyKey,
-    ),
-    index('transfers_sender_created_idx').on(table.senderUserId, table.createdAt),
-  ],
-)
-
-export const transactions = pgTable(
-  'transactions',
-  {
-    id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
-    userId: text('userId').notNull(),
-    walletId: text('walletId').notNull(),
-    type: text('type').notNull(),
-    direction: text('direction').notNull(),
-    amountCents: bigint('amountCents', { mode: 'number' }).notNull(),
-    description: text('description').notNull(),
-    counterpartyName: text('counterpartyName'),
-    counterpartyTag: text('counterpartyTag'),
-    reference: text('reference').notNull(),
-    transferId: text('transferId'),
-    paymentLinkId: text('paymentLinkId'),
-    idempotencyKey: text('idempotencyKey'),
-    createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index('transactions_user_created_idx').on(table.userId, table.createdAt),
-    uniqueIndex('transactions_user_idempotency_idx')
-      .on(table.userId, table.idempotencyKey)
-      .where(sql`"idempotencyKey" IS NOT NULL`),
-  ],
-)
 
 export const paymentLinks = pgTable(
   'payment_links',
@@ -138,9 +84,7 @@ export const paymentLinks = pgTable(
     amountCents: bigint('amountCents', { mode: 'number' }),
     status: text('status').notNull().default('active'),
     paidAt: timestamp('paidAt', { withTimezone: true }),
-    paidByUserId: text('paidByUserId'),
     paidByName: text('paidByName'),
-    paidByTag: text('paidByTag'),
     paidAmountCents: bigint('paidAmountCents', { mode: 'number' }),
     paymentReference: text('paymentReference'),
     createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
@@ -154,14 +98,13 @@ export const momenuPayments = pgTable(
   {
     id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
     userId: text('userId').notNull(),
-    kind: text('kind').notNull(),
+    kind: text('kind').notNull().default('link'),
     paymentLinkId: text('paymentLinkId'),
     method: text('method').notNull(),
     status: text('status').notNull().default('pending'),
     amountCents: bigint('amountCents', { mode: 'number' }).notNull(),
     phoneNumber: text('phoneNumber').notNull(),
     payerName: text('payerName'),
-    payerUserId: text('payerUserId'),
     idempotencyKey: text('idempotencyKey').notNull(),
     transactionId: text('transactionId'),
     operationId: text('operationId'),
@@ -170,6 +113,18 @@ export const momenuPayments = pgTable(
     dueDate: text('dueDate'),
     invoiceUrl: text('invoiceUrl'),
     failureReason: text('failureReason'),
+    // Split do marketplace: o líquido (bruto − 2% MoMenu) divide-se entre a
+    // comissão do Paguei (M) e o IBAN do vendedor (M1).
+    beneficiaryIban: text('beneficiaryIban'),
+    beneficiaryName: text('beneficiaryName'),
+    beneficiaryNif: text('beneficiaryNif'),
+    feeCents: bigint('feeCents', { mode: 'number' }),
+    netCents: bigint('netCents', { mode: 'number' }),
+    platformFeeCents: bigint('platformFeeCents', { mode: 'number' }),
+    beneficiaryCents: bigint('beneficiaryCents', { mode: 'number' }),
+    splitStatus: text('splitStatus'),
+    splitReason: text('splitReason'),
+    platformInvoiceUrl: text('platformInvoiceUrl'),
     createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
     paidAt: timestamp('paidAt', { withTimezone: true }),

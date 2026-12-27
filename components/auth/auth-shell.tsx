@@ -71,7 +71,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
               <span className="text-gold">Vida a andar.</span>
             </p>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-surface/65">
-              Transferências, links de pagamento e extrato em tempo real — num só
+              Links de pagamento, split automático e extrato em tempo real — num só
               lugar, em Kwanzas.
             </p>
           </div>

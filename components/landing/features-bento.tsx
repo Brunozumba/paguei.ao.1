@@ -48,14 +48,15 @@ export function FeaturesBento() {
             <div aria-hidden="true" className="bg-dotgrid-light absolute inset-0 opacity-35" />
             <div className="relative">
               <p className="text-xs font-semibold tracking-[0.18em] text-gold uppercase">
-                Transferir
+                Receber
               </p>
               <h3 className="mt-4 max-w-md font-display text-3xl leading-[1] font-extrabold tracking-[-0.035em] text-balance sm:text-4xl">
-                Transferir? Escreve o @.
+                Um link. O dinheiro cai no teu IBAN.
               </h3>
               <p className="mt-4 max-w-md leading-relaxed text-pretty text-surface/70">
-                Sem IBAN, sem madrugadas a copiar números. Escreve o @paguei ou o
-                email de quem recebe, confirma o valor e está feito.
+                Crias um link, partilhas no WhatsApp e o cliente paga com
+                Multicaixa Express ou referência. A MoMenu faz o split no
+                momento — o dinheiro não fica retido em nenhuma carteira.
               </p>
 
               <div
@@ -66,21 +67,21 @@ export function FeaturesBento() {
                   <InitialsAvatar name="Ana Manuel" tone="gold" size="md" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-surface">Ana Manuel</p>
-                    <p className="text-xs text-surface/55">@ana_manuel</p>
+                    <p className="text-xs text-surface/55">Link · Flyer da loja</p>
                   </div>
                   <div className="ml-auto text-right">
                     <p className="text-[0.65rem] tracking-[0.14em] text-surface/50 uppercase">
-                      Enviar
+                      No teu IBAN
                     </p>
                     <p className="font-display text-lg leading-tight font-extrabold tracking-[-0.02em] sm:text-xl">
-                      Kz 15.000,00
+                      Kz 14.406,00
                     </p>
                   </div>
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-dashed border-surface/15 pt-3">
-                  <span className="font-mono text-[0.7rem] text-surface/50">PG-4A91C2E7</span>
+                  <span className="font-mono text-[0.7rem] text-surface/50">Pago Kz 15.000 · 2% + 2%</span>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-gold px-2.5 py-1 text-[0.7rem] font-bold text-gold-foreground">
-                    Confirmar
+                    Recebido
                     <ArrowUpRight className="size-3.5" strokeWidth={2.5} />
                   </span>
                 </div>
@@ -176,8 +177,8 @@ export function FeaturesBento() {
                 Cada cêntimo fica registado.
               </h3>
               <p className="mt-3 max-w-md leading-relaxed text-pretty text-brand-foreground/85">
-                Operações atómicas, saldos conferidos a cada movimento e proteção
-                contra débitos em duplicado. Sem saldos negativos, sem surpresas.
+                Cada pagamento fica registado com o valor pago, as taxas da MoMenu
+                e do Paguei e o valor que caiu no teu IBAN. Extrato exportável em CSV.
               </p>
 
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-brand-foreground/30 pt-7 text-xs">

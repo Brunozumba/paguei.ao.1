@@ -22,13 +22,14 @@ import {
   LINK_DESCRIPTION_MAX_LENGTH,
   LINK_TITLE_MAX_LENGTH,
   MAX_AMOUNT_CENTS,
-  MIN_AMOUNT_CENTS,
+  MOMENU_MIN_AMOUNT_CENTS,
 } from '@/lib/paguei/constants'
 import { formatKz, parseKzToCents } from '@/lib/paguei/format'
+import { computeSplit } from '@/lib/paguei/split'
 import type { LinkSummary } from '@/lib/paguei/types'
 import { cn } from '@/lib/utils'
 
-export function LinkCreator() {
+export function LinkCreator({ payoutReady }: { payoutReady: boolean }) {
   const router = useRouter()
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('')
@@ -42,7 +43,7 @@ export function LinkCreator() {
     amount.trim() !== '' &&
     (parsedAmount === null ||
       parsedAmount <= 0 ||
-      parsedAmount < MIN_AMOUNT_CENTS ||
+      parsedAmount < MOMENU_MIN_AMOUNT_CENTS ||
       parsedAmount > MAX_AMOUNT_CENTS)
 
   function resetForm() {
@@ -66,7 +67,7 @@ export function LinkCreator() {
       setError(
         parsedAmount === null
           ? 'Valor inválido. Usa, por exemplo, 5.000,00 ou deixa em branco para valor livre.'
-          : `O valor tem de estar entre ${formatKz(MIN_AMOUNT_CENTS)} e ${formatKz(MAX_AMOUNT_CENTS)}.`,
+          : `O valor tem de estar entre ${formatKz(MOMENU_MIN_AMOUNT_CENTS)} e ${formatKz(MAX_AMOUNT_CENTS)}.`,
       )
       return
     }
@@ -92,6 +93,33 @@ export function LinkCreator() {
     } finally {
       setPending(false)
     }
+  }
+
+  if (!payoutReady) {
+    return (
+      <div className="rounded-[1.7rem] border border-gold/60 bg-gold/15 p-5 sm:p-7">
+        <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-gold text-gold-foreground">
+          <Link2 className="size-5" strokeWidth={2.4} />
+        </span>
+        <h2 className="mt-4 font-display text-2xl leading-[1.02] font-extrabold tracking-[-0.035em] text-balance text-ink">
+          Primeiro, o teu IBAN.
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
+          Para criares links, indica na tua conta o IBAN, o nome do beneficiário e o
+          NIF. É para lá que a MoMenu envia o valor de cada pagamento, automaticamente.
+        </p>
+        <Link
+          href="/app/conta"
+          className={cn(
+            buttonVariants({ size: 'lg' }),
+            'mt-5 h-11 rounded-xl px-5 text-sm font-semibold',
+          )}
+        >
+          Configurar dados de recebimento
+          <ArrowUpRight className="size-4" />
+        </Link>
+      </div>
+    )
   }
 
   if (created) {
@@ -257,10 +285,12 @@ export function LinkCreator() {
             )}
           >
             {amount.trim() === ''
-              ? 'Deixa em branco para valor livre: quem paga escolhe quanto enviar.'
+              ? `Deixa em branco para valor livre (mínimo ${formatKz(MOMENU_MIN_AMOUNT_CENTS)}): quem paga escolhe quanto enviar.`
               : amountInvalid
                 ? 'Valor inválido. Usa, por exemplo, 5.000,00.'
-                : `Vão pagar ${formatKz(parsedAmount ?? 0)}.`}
+                : `Vão pagar ${formatKz(parsedAmount ?? 0)} — recebes ${formatKz(
+                    computeSplit(parsedAmount ?? 0).beneficiaryCents,
+                  )} na tua conta.`}
           </p>
         </div>
 

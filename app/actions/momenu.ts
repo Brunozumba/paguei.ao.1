@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { and, eq, gt } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { momenuPayments, paymentLinks } from '@/lib/db/schema'
+import { momenuPayments, paymentLinks, profiles } from '@/lib/db/schema'
 import {
   createMomenuMcxPayment,
   createMomenuReferencePayment,
@@ -12,22 +12,28 @@ import {
   isMomenuConfigured,
   type CreateMomenuPaymentInput,
   type CreatedMomenuPayment,
+  type MomenuSplitRecipient,
 } from '@/lib/momenu/client'
 import { normalizeMomenuPhone } from '@/lib/momenu/phone'
 import {
   applyMomenuPaymentConfirmation,
-  getWalletBalanceCents,
   markMomenuPaymentFailed,
+  splitColumns,
   toPaymentSummary,
   type MomenuPaymentRow,
 } from '@/lib/momenu/settle'
-import { getOptionalSession, requireAccount } from '@/lib/paguei/account'
 import {
   LINK_PENDING_WINDOW_MINUTES,
   MAX_AMOUNT_CENTS,
   MOMENU_MIN_AMOUNT_CENTS,
+  PAGUEI_FEE_PERCENT,
 } from '@/lib/paguei/constants'
 import { formatKz, parseKzToCents } from '@/lib/paguei/format'
+import {
+  computeSplit,
+  isPayoutConfigured,
+  isSplitAmountAllowed,
+} from '@/lib/paguei/split'
 import type { ActionResult, PaymentIntentSummary } from '@/lib/paguei/types'
 
 const NOT_CONFIGURED =
@@ -50,19 +56,6 @@ const phoneSchema = z
   .min(9, 'Indica o teu número de telemóvel.')
   .max(24, 'Número inválido.')
 
-const amountInputSchema = z
-  .string()
-  .trim()
-  .min(1, 'Escreve o valor que queres pagar.')
-  .max(24, 'Valor inválido.')
-
-const topUpSchema = z.object({
-  amount: amountInputSchema,
-  method: methodSchema,
-  phone: phoneSchema,
-  idempotencyKey: idempotencySchema,
-})
-
 const linkPaymentSchema = z.object({
   slug: z
     .string()
@@ -71,7 +64,6 @@ const linkPaymentSchema = z.object({
   amount: z.string().trim().max(24, 'Valor inválido.').optional().default(''),
   method: methodSchema,
   phone: phoneSchema,
-  payerName: z.string().trim().max(80, 'Nome demasiado longo.').optional().default(''),
   idempotencyKey: idempotencySchema,
 })
 
@@ -94,17 +86,21 @@ function validateAmount(amountCents: number | null): string | null {
   if (amountCents === null || !Number.isFinite(amountCents) || amountCents <= 0) {
     return 'Valor inválido. Usa, por exemplo, 5.000,00.'
   }
-  if (amountCents < MOMENU_MIN_AMOUNT_CENTS) return 'O valor mínimo é Kz 100,00.'
+  if (amountCents < MOMENU_MIN_AMOUNT_CENTS) {
+    return `O valor mínimo é ${formatKz(MOMENU_MIN_AMOUNT_CENTS)}.`
+  }
   if (amountCents > MAX_AMOUNT_CENTS) {
     return `O valor máximo é ${formatKz(MAX_AMOUNT_CENTS)}.`
+  }
+  if (!isSplitAmountAllowed(amountCents)) {
+    return `O valor mínimo é ${formatKz(MOMENU_MIN_AMOUNT_CENTS)}.`
   }
   return null
 }
 
-function revalidateWalletViews() {
+function revalidateReceiveViews() {
   revalidatePath('/app')
-  revalidatePath('/app/atividade')
-  revalidatePath('/app/carregar')
+  revalidatePath('/app/recebimentos')
   revalidatePath('/app/receber')
 }
 
@@ -145,6 +141,7 @@ async function saveProviderData(
       entity: created.entity,
       dueDate: created.dueDate,
       invoiceUrl: created.invoiceUrl,
+      ...splitColumns(created.split),
       updatedAt: new Date(),
     })
     .where(eq(momenuPayments.id, paymentId))
@@ -155,15 +152,14 @@ async function saveProviderData(
 async function executePayment(
   payment: MomenuPaymentRow,
   productName: string,
-): Promise<
-  | { ok: true; payment: MomenuPaymentRow; newBalanceCents: number | null }
-  | { ok: false; error: string }
-> {
+  beneficiary: MomenuSplitRecipient,
+): Promise<{ ok: true; payment: MomenuPaymentRow } | { ok: false; error: string }> {
   const input: CreateMomenuPaymentInput = {
     paymentId: payment.id,
     amountCents: Number(payment.amountCents),
     phone: payment.phoneNumber,
     productName,
+    split: beneficiary,
   }
 
   const created =
@@ -189,88 +185,12 @@ async function executePayment(
   if (created.status === 'paid') {
     const settled = await applyMomenuPaymentConfirmation(payment.id, {
       invoiceUrl: created.invoiceUrl,
+      split: created.split,
     })
-    if (settled) {
-      updated = settled.payment
-      return {
-        ok: true,
-        payment: updated,
-        newBalanceCents: payment.kind === 'topup' ? settled.newBalanceCents : null,
-      }
-    }
+    if (settled) updated = settled
   }
 
-  const balance =
-    payment.kind === 'topup' ? await getWalletBalanceCents(payment.userId) : null
-  return { ok: true, payment: updated, newBalanceCents: balance }
-}
-
-export async function startTopUpAction(input: {
-  amount: string
-  method: 'mcx' | 'reference'
-  phone: string
-  idempotencyKey: string
-}): Promise<ActionResult<PaymentIntentSummary>> {
-  const parsed = topUpSchema.safeParse(input)
-  if (!parsed.success) return fail(firstIssue(parsed.error))
-  if (!isMomenuConfigured()) return fail(NOT_CONFIGURED)
-
-  const amountCents = parseKzToCents(parsed.data.amount)
-  const amountError = validateAmount(amountCents)
-  if (amountError || amountCents === null) return fail(amountError ?? 'Valor inválido.')
-
-  const phone = normalizeMomenuPhone(parsed.data.phone)
-  if (!phone) return fail('Usa um número angolano válido, por exemplo 923 456 789.')
-
-  const account = await requireAccount()
-  const userId = account.user.id
-  const idempotencyKey = parsed.data.idempotencyKey
-
-  try {
-    const existing = await findPaymentByKey(userId, idempotencyKey)
-    if (existing) {
-      return {
-        ok: true,
-        data: toPaymentSummary(existing, Number(account.wallet.balanceCents)),
-      }
-    }
-
-    const [created] = await db
-      .insert(momenuPayments)
-      .values({
-        userId,
-        kind: 'topup',
-        method: parsed.data.method,
-        amountCents,
-        phoneNumber: phone,
-        idempotencyKey,
-      })
-      .onConflictDoNothing()
-      .returning()
-
-    if (!created) {
-      const duplicate = await findPaymentByKey(userId, idempotencyKey)
-      if (duplicate) {
-        return {
-          ok: true,
-          data: toPaymentSummary(duplicate, Number(account.wallet.balanceCents)),
-        }
-      }
-      return fail('Não foi possível iniciar o carregamento. Tenta novamente.')
-    }
-
-    const outcome = await executePayment(created, 'Carregamento Paguei')
-    if (!outcome.ok) return fail(outcome.error)
-
-    if (outcome.payment.status === 'paid') revalidateWalletViews()
-
-    const balance =
-      outcome.newBalanceCents ?? (await getWalletBalanceCents(userId))
-    return { ok: true, data: toPaymentSummary(outcome.payment, balance) }
-  } catch (error) {
-    console.error('[paguei] topup', error)
-    return fail('Não foi possível iniciar o carregamento agora. Tenta novamente.')
-  }
+  return { ok: true, payment: updated }
 }
 
 export async function startLinkPaymentAction(input: {
@@ -278,7 +198,6 @@ export async function startLinkPaymentAction(input: {
   amount?: string
   method: 'mcx' | 'reference'
   phone: string
-  payerName?: string
   idempotencyKey: string
 }): Promise<ActionResult<PaymentIntentSummary>> {
   const parsed = linkPaymentSchema.safeParse(input)
@@ -300,6 +219,22 @@ export async function startLinkPaymentAction(input: {
       return fail('Este link já não está disponível para pagamento.')
     }
 
+    const [owner] = await db
+      .select({
+        payoutIban: profiles.payoutIban,
+        payoutName: profiles.payoutName,
+        payoutNif: profiles.payoutNif,
+      })
+      .from(profiles)
+      .where(eq(profiles.userId, link.userId))
+      .limit(1)
+
+    if (!owner || !isPayoutConfigured(owner)) {
+      return fail(
+        'Quem criou este link ainda não concluiu os dados de recebimento. Pede para atualizar a conta Paguei ou tenta mais tarde.',
+      )
+    }
+
     const amountCents =
       link.amountCents != null ? Number(link.amountCents) : parseKzToCents(parsed.data.amount)
     const amountError = validateAmount(amountCents)
@@ -307,18 +242,6 @@ export async function startLinkPaymentAction(input: {
 
     const phone = normalizeMomenuPhone(parsed.data.phone)
     if (!phone) return fail('Usa um número angolano válido, por exemplo 923 456 789.')
-
-    const session = await getOptionalSession().catch(() => null)
-    let payerUserId: string | null = null
-    let payerName: string | null = parsed.data.payerName.trim() || null
-
-    if (session?.user) {
-      if (session.user.id === link.userId) {
-        return fail('Este link é teu. Partilha-o com quem te vai pagar.')
-      }
-      payerUserId = session.user.id
-      payerName = session.user.name
-    }
 
     const idempotencyKey = parsed.data.idempotencyKey
 
@@ -333,11 +256,9 @@ export async function startLinkPaymentAction(input: {
         ),
       )
       .limit(1)
-    if (existing) return { ok: true, data: toPaymentSummary(existing, null) }
+    if (existing) return { ok: true, data: toPaymentSummary(existing) }
 
-    const windowStart = new Date(
-      Date.now() - LINK_PENDING_WINDOW_MINUTES * 60 * 1000,
-    )
+    const windowStart = new Date(Date.now() - LINK_PENDING_WINDOW_MINUTES * 60 * 1000)
     const [pending] = await db
       .select({ id: momenuPayments.id })
       .from(momenuPayments)
@@ -355,6 +276,10 @@ export async function startLinkPaymentAction(input: {
       )
     }
 
+    // Guarda já a repartição prevista; a MoMenu devolve os valores finais do
+    // split na confirmação e no webhook.
+    const expectedSplit = computeSplit(amountCents)
+
     const [created] = await db
       .insert(momenuPayments)
       .values({
@@ -365,27 +290,41 @@ export async function startLinkPaymentAction(input: {
         amountCents,
         phoneNumber: phone,
         idempotencyKey,
-        payerName,
-        payerUserId,
+        beneficiaryIban: owner.payoutIban,
+        beneficiaryName: owner.payoutName,
+        beneficiaryNif: owner.payoutNif,
+        feeCents: expectedSplit.momenuFeeCents,
+        netCents: expectedSplit.netCents,
+        platformFeeCents: expectedSplit.pagueiFeeCents,
+        beneficiaryCents: expectedSplit.beneficiaryCents,
+        splitStatus: 'pending',
       })
       .onConflictDoNothing()
       .returning()
 
     if (!created) {
       const duplicate = await findPaymentByKey(link.userId, idempotencyKey)
-      if (duplicate) return { ok: true, data: toPaymentSummary(duplicate, null) }
+      if (duplicate) return { ok: true, data: toPaymentSummary(duplicate) }
       return fail('Não foi possível iniciar o pagamento. Tenta novamente.')
     }
 
-    const outcome = await executePayment(created, `Pagamento · ${link.title}`)
+    const beneficiary: MomenuSplitRecipient = {
+      iban: owner.payoutIban as string,
+      beneficiaryName: (owner.payoutName as string).trim(),
+      beneficiaryNif: (owner.payoutNif as string).trim().toUpperCase(),
+      commissionPercent: PAGUEI_FEE_PERCENT,
+      description: `Comissão Paguei (${PAGUEI_FEE_PERCENT}%) · ${link.title}`.slice(0, 120),
+    }
+
+    const outcome = await executePayment(created, `Pagamento · ${link.title}`, beneficiary)
     if (!outcome.ok) return fail(outcome.error)
 
     if (outcome.payment.status === 'paid') {
       revalidatePath(`/pagar/${slug}`)
-      revalidateWalletViews()
+      revalidateReceiveViews()
     }
 
-    return { ok: true, data: toPaymentSummary(outcome.payment, null) }
+    return { ok: true, data: toPaymentSummary(outcome.payment) }
   } catch (error) {
     console.error('[paguei] link-payment', error)
     return fail('Não foi possível iniciar o pagamento agora. Tenta novamente.')
@@ -406,22 +345,12 @@ export async function verifyMomenuPaymentAction(input: {
       .limit(1)
     if (!payment) return fail('Pagamento não encontrado.')
 
-    let balance: number | null = null
-    if (payment.kind === 'topup') {
-      const account = await requireAccount()
-      if (account.user.id !== payment.userId) return fail('Pagamento não encontrado.')
-      balance = Number(account.wallet.balanceCents)
-    }
-
     if (payment.status !== 'pending') {
-      return {
-        ok: true,
-        data: toPaymentSummary(payment, payment.kind === 'topup' ? balance : null),
-      }
+      return { ok: true, data: toPaymentSummary(payment) }
     }
 
     if (!payment.transactionId) {
-      return { ok: true, data: toPaymentSummary(payment, balance) }
+      return { ok: true, data: toPaymentSummary(payment) }
     }
 
     if (!isMomenuConfigured()) return fail(NOT_CONFIGURED)
@@ -429,26 +358,19 @@ export async function verifyMomenuPaymentAction(input: {
     const status = await getMomenuPaymentStatus(payment.transactionId)
     if (!status.ok) {
       console.error('[paguei] verify-payment status error', status.code, status.message)
-      return { ok: true, data: toPaymentSummary(payment, balance) }
+      return { ok: true, data: toPaymentSummary(payment) }
     }
 
     if (status.status === 'paid') {
       const settled = await applyMomenuPaymentConfirmation(payment.id, {
         invoiceUrl: status.invoiceUrl,
+        paidAt: status.paidAt ? new Date(status.paidAt) : undefined,
+        split: status.split,
       })
       if (settled) {
-        if (payment.kind === 'link') {
-          await revalidateLinkPath(payment.paymentLinkId)
-        } else {
-          revalidateWalletViews()
-        }
-        return {
-          ok: true,
-          data: toPaymentSummary(
-            settled.payment,
-            payment.kind === 'topup' ? settled.newBalanceCents : null,
-          ),
-        }
+        await revalidateLinkPath(payment.paymentLinkId)
+        revalidateReceiveViews()
+        return { ok: true, data: toPaymentSummary(settled) }
       }
     }
 
@@ -456,11 +378,11 @@ export async function verifyMomenuPaymentAction(input: {
       const failed =
         (await markMomenuPaymentFailed(payment.id, status.failureReason ?? 'failed')) ??
         payment
-      if (payment.kind === 'link') await revalidateLinkPath(payment.paymentLinkId)
-      return { ok: true, data: toPaymentSummary(failed, balance) }
+      await revalidateLinkPath(payment.paymentLinkId)
+      return { ok: true, data: toPaymentSummary(failed) }
     }
 
-    return { ok: true, data: toPaymentSummary(payment, balance) }
+    return { ok: true, data: toPaymentSummary(payment) }
   } catch (error) {
     console.error('[paguei] verify-payment', error)
     return fail('Não foi possível verificar o pagamento agora. Tenta novamente.')
