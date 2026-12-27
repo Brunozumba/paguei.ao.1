@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { profiles, wallets } from '@/lib/db/schema'
+import { profiles } from '@/lib/db/schema'
 import { isValidTag, tagBaseFromIdentity } from '@/lib/paguei/tags'
 
 export type AccountUser = {
@@ -15,12 +15,10 @@ export type AccountUser = {
 }
 
 export type Profile = typeof profiles.$inferSelect
-export type Wallet = typeof wallets.$inferSelect
 
 export type Account = {
   user: AccountUser
   profile: Profile
-  wallet: Wallet
 }
 
 export async function getOptionalSession() {
@@ -76,10 +74,6 @@ async function getOrCreateProfile(user: AccountUser): Promise<Profile> {
   throw new Error('Não foi possível reservar um @paguei para esta conta.')
 }
 
-async function ensureWallet(userId: string) {
-  await db.insert(wallets).values({ userId }).onConflictDoNothing()
-}
-
 export async function ensureAccount(input: {
   id: string
   name: string
@@ -94,17 +88,7 @@ export async function ensureAccount(input: {
   }
 
   const profile = await getOrCreateProfile(user)
-  await ensureWallet(user.id)
-
-  const [wallet] = await db
-    .select()
-    .from(wallets)
-    .where(eq(wallets.userId, user.id))
-    .limit(1)
-
-  if (!wallet) throw new Error('Carteira indisponível.')
-
-  return { user, profile, wallet }
+  return { user, profile }
 }
 
 export async function requireAccount(): Promise<Account> {

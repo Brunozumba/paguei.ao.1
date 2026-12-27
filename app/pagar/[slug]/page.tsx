@@ -1,19 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import {
-  ArrowRight,
-  Check,
-  CircleSlash,
-  Clock,
-  Wallet,
-} from 'lucide-react'
+import { ArrowRight, Check, CircleSlash, Clock } from 'lucide-react'
 import { MomenuPaymentForm } from '@/components/app/momenu-payment-form'
-import { PayLinkForm } from '@/components/app/pay-link-form'
 import { InitialsAvatar } from '@/components/brand/avatar'
 import { Logo } from '@/components/brand/logo'
 import { buttonVariants } from '@/components/ui/button'
-import { ensureAccount, getOptionalSession } from '@/lib/paguei/account'
+import { getOptionalSession } from '@/lib/paguei/account'
 import {
   formatDateTime,
   formatDateLong,
@@ -51,6 +44,12 @@ const statusStyles = {
   cancelled: { label: 'Cancelado', pill: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground/60' },
 } as const
 
+const nextSteps = [
+  'Pagas com Multicaixa Express ou com uma referência bancária.',
+  'O link fica marcado como pago assim que a MoMenu confirmar.',
+  'O valor segue direto para a conta bancária de quem criou o link.',
+]
+
 export default async function PayLinkPage({ params }: PageProps) {
   const { slug } = await params
   const view = await getPublicLink(slug)
@@ -58,34 +57,11 @@ export default async function PayLinkPage({ params }: PageProps) {
 
   const { link, owner } = view
   const session = await getOptionalSession().catch(() => null)
-  const viewerId = session?.user?.id ?? null
-  const isOwner = viewerId === link.userId
-  const isPayer = Boolean(viewerId && link.paidByUserId && viewerId === link.paidByUserId)
-  const isParticipant = isOwner || isPayer
-
-  let payer: {
-    name: string
-    tag: string
-    balanceCents: number
-    phone: string | null
-  } | null = null
-  if (session?.user && link.status === 'active') {
-    const account = await ensureAccount({
-      id: session.user.id,
-      name: session.user.name,
-      email: session.user.email,
-      createdAt: session.user.createdAt,
-    })
-    payer = {
-      name: account.user.name,
-      tag: account.profile.tag,
-      balanceCents: Number(account.wallet.balanceCents),
-      phone: account.profile.phone,
-    }
-  }
+  const isOwner = Boolean(session?.user && session.user.id === link.userId)
 
   const safeNext = encodeURIComponent(`/pagar/${slug}`)
   const status = statusStyles[link.status as keyof typeof statusStyles] ?? statusStyles.active
+
   const ownerRow = (
     <div className="flex items-center gap-3">
       <InitialsAvatar name={owner.name} tone="gold" size="lg" />
@@ -105,17 +81,9 @@ export default async function PayLinkPage({ params }: PageProps) {
 
       <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
         <Logo />
-        <div className="flex items-center gap-2.5">
-          {payer ? (
-            <span className="hidden items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
-              <InitialsAvatar name={payer.name} tone="ink" size="sm" className="size-6 rounded-full text-[0.6rem]" />
-              @{payer.tag}
-            </span>
-          ) : null}
-          <span className="inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-1 text-[0.7rem] font-medium text-muted-foreground">
-            Pagamentos via MoMenu
-          </span>
-        </div>
+        <span className="inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-1 text-[0.7rem] font-medium text-muted-foreground">
+          Pagamentos via MoMenu
+        </span>
       </header>
 
       <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-16 sm:px-6 lg:pt-7">
@@ -159,17 +127,10 @@ export default async function PayLinkPage({ params }: PageProps) {
                 </div>
 
                 <dl className="mt-5 flex flex-col gap-3 text-sm">
-                  {isParticipant && link.paidByName ? (
+                  {isOwner && link.paidByName ? (
                     <div className="flex items-start justify-between gap-4">
                       <dt className="text-muted-foreground">Pago por</dt>
-                      <dd className="text-right font-medium text-ink">
-                        {link.paidByName}
-                        {link.paidByTag ? (
-                          <span className="block text-xs text-muted-foreground">
-                            @{link.paidByTag}
-                          </span>
-                        ) : null}
-                      </dd>
+                      <dd className="text-right font-medium text-ink">{link.paidByName}</dd>
                     </div>
                   ) : null}
                   <div className="flex items-center justify-between gap-4">
@@ -189,37 +150,26 @@ export default async function PayLinkPage({ params }: PageProps) {
                 <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
                   {session?.user ? (
                     <Link
-                      href={isOwner ? '/app/receber' : '/app'}
+                      href={isOwner ? '/app/recebimentos' : '/app'}
                       className={cn(
                         buttonVariants({ size: 'lg' }),
                         'h-11 rounded-xl px-5 text-sm font-semibold',
                       )}
                     >
-                      {isOwner ? 'Ver em Receber' : 'Abrir o meu painel'}
+                      {isOwner ? 'Ver em Recebimentos' : 'Abrir o meu painel'}
                       <ArrowRight className="size-4" />
                     </Link>
                   ) : (
-                    <>
-                      <Link
-                        href="/criar-conta"
-                        className={cn(
-                          buttonVariants({ size: 'lg' }),
-                          'h-11 rounded-xl px-5 text-sm font-semibold',
-                        )}
-                      >
-                        Criar conta Paguei
-                        <ArrowRight className="size-4" />
-                      </Link>
-                      <Link
-                        href={`/entrar?next=${safeNext}`}
-                        className={cn(
-                          buttonVariants({ variant: 'outline', size: 'lg' }),
-                          'h-11 rounded-xl px-5 text-sm font-semibold',
-                        )}
-                      >
-                        Já tenho conta
-                      </Link>
-                    </>
+                    <Link
+                      href="/"
+                      className={cn(
+                        buttonVariants({ variant: 'outline', size: 'lg' }),
+                        'h-11 rounded-xl px-5 text-sm font-semibold',
+                      )}
+                    >
+                      Conhecer o Paguei
+                      <ArrowRight className="size-4" />
+                    </Link>
                   )}
                 </div>
               </div>
@@ -247,29 +197,16 @@ export default async function PayLinkPage({ params }: PageProps) {
                   {ownerRow}
                 </div>
                 <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-                  {session?.user ? (
-                    <Link
-                      href="/app"
-                      className={cn(
-                        buttonVariants({ variant: 'outline', size: 'lg' }),
-                        'h-11 rounded-xl px-5 text-sm font-semibold',
-                      )}
-                    >
-                      Abrir o meu painel
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/criar-conta"
-                      className={cn(
-                        buttonVariants({ size: 'lg' }),
-                        'h-11 rounded-xl px-5 text-sm font-semibold',
-                      )}
-                    >
-                      Criar conta Paguei
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  )}
+                  <Link
+                    href={session?.user ? '/app' : '/'}
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'lg' }),
+                      'h-11 rounded-xl px-5 text-sm font-semibold',
+                    )}
+                  >
+                    {session?.user ? 'Abrir o meu painel' : 'Conhecer o Paguei'}
+                    <ArrowRight className="size-4" />
+                  </Link>
                 </div>
               </div>
             ) : (
@@ -325,7 +262,7 @@ export default async function PayLinkPage({ params }: PageProps) {
                       </p>
                       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                         Partilha-o com quem te vai pagar. Quando o pagamento
-                        entrar, vês tudo em Receber.
+                        entrar, vês tudo em Recebimentos.
                       </p>
                       <Link
                         href="/app/receber"
@@ -336,67 +273,10 @@ export default async function PayLinkPage({ params }: PageProps) {
                       </Link>
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-6">
-                      {payer ? (
-                        <>
-                          <PayLinkForm
-                            slug={link.slug}
-                            amountCents={link.amountCents}
-                            balanceCents={payer.balanceCents}
-                          />
-                          <div className="flex items-center gap-3 text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                            <span aria-hidden="true" className="h-px flex-1 bg-border" />
-                            ou paga sem usar o saldo
-                            <span aria-hidden="true" className="h-px flex-1 bg-border" />
-                          </div>
-                          <MomenuPaymentForm
-                            kind="link"
-                            slug={link.slug}
-                            amountCents={link.amountCents}
-                            defaultPhone={payer.phone}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <MomenuPaymentForm
-                            kind="link"
-                            slug={link.slug}
-                            amountCents={link.amountCents}
-                          />
-                          <div className="rounded-2xl border border-border bg-background/60 p-4 sm:p-5">
-                            <p className="font-display text-xl font-bold tracking-[-0.025em] text-ink">
-                              Já tens conta Paguei?
-                            </p>
-                            <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground">
-                              Entra para pagar com o teu saldo Paguei, sem
-                              introduzir o número outra vez. Podes também criar
-                              conta em segundos.
-                            </p>
-                            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                              <Link
-                                href={`/entrar?next=${safeNext}`}
-                                className={cn(
-                                  buttonVariants({ variant: 'outline', size: 'lg' }),
-                                  'h-11 rounded-xl px-5 text-sm font-semibold',
-                                )}
-                              >
-                                Entrar para pagar
-                                <ArrowRight className="size-4" />
-                              </Link>
-                              <Link
-                                href={`/criar-conta?next=${safeNext}`}
-                                className={cn(
-                                  buttonVariants({ variant: 'ghost', size: 'lg' }),
-                                  'h-11 rounded-xl px-5 text-sm font-semibold',
-                                )}
-                              >
-                                Criar conta
-                              </Link>
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </div>
+                    <MomenuPaymentForm
+                      slug={link.slug}
+                      amountCents={link.amountCents}
+                    />
                   )}
                 </div>
 
@@ -416,32 +296,13 @@ export default async function PayLinkPage({ params }: PageProps) {
                   Pagar com Paguei
                 </p>
                 <h2 className="mt-3 font-display text-2xl leading-[1] font-extrabold tracking-[-0.035em] text-balance sm:text-3xl">
-                  Multicaixa Express, referência ou saldo.
+                  Multicaixa Express ou referência.
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-pretty text-surface/65">
-                  Paga com Multicaixa Express, gera uma referência bancária ou
-                  usa o teu saldo Paguei. O valor chega na hora a quem criou o
-                  link.
+                  Sem conta, sem saldo: pagas com Multicaixa Express ou geras uma
+                  referência bancária. O valor segue direto para quem criou o
+                  link — a MoMenu faz o split automaticamente.
                 </p>
-
-                {payer ? (
-                  <div className="mt-5 flex items-center gap-3 rounded-2xl border border-surface/15 bg-surface/8 p-3.5">
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold text-gold-foreground">
-                      <Wallet className="size-[18px]" strokeWidth={2.4} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[0.65rem] font-semibold tracking-[0.14em] text-surface/50 uppercase">
-                        O teu saldo
-                      </p>
-                      <p className="font-display text-lg leading-tight font-extrabold tracking-[-0.02em] break-words">
-                        {formatKz(payer.balanceCents)}
-                      </p>
-                    </div>
-                    <span className="shrink-0 font-mono text-[0.7rem] text-surface/50">
-                      @{payer.tag}
-                    </span>
-                  </div>
-                ) : null}
               </div>
             </section>
 
@@ -450,37 +311,27 @@ export default async function PayLinkPage({ params }: PageProps) {
                 O que acontece a seguir
               </h2>
               <ul className="mt-4 flex flex-col gap-3">
-                <li className="flex gap-2.5 text-sm leading-relaxed text-muted-foreground">
-                  <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-gold-foreground">
-                    <Check className="size-3" strokeWidth={3} />
-                  </span>
-                  <span>
-                    Pagas com Multicaixa Express, referência bancária ou saldo
-                    Paguei.
-                  </span>
-                </li>
-                <li className="flex gap-2.5 text-sm leading-relaxed text-muted-foreground">
-                  <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-gold-foreground">
-                    <Check className="size-3" strokeWidth={3} />
-                  </span>
-                  <span>
-                    O link fica marcado como pago e o valor entra na carteira de{' '}
-                    {owner.name}.
-                  </span>
-                </li>
-                <li className="flex gap-2.5 text-sm leading-relaxed text-muted-foreground">
-                  <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-gold-foreground">
-                    <Check className="size-3" strokeWidth={3} />
-                  </span>
-                  <span>
-                    Recebes uma referência para consultares no teu extrato.
-                  </span>
-                </li>
+                {nextSteps.map((step) => (
+                  <li key={step} className="flex gap-2.5 text-sm leading-relaxed text-muted-foreground">
+                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-gold-foreground">
+                      <Check className="size-3" strokeWidth={3} />
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
               </ul>
               <p className="mt-5 flex items-center gap-2 border-t border-dashed border-border pt-4 text-xs text-muted-foreground">
                 <Clock className="size-3.5 shrink-0" />
-                Pagamentos Paguei chegam no mesmo instante.
+                A confirmação do Multicaixa Express é imediata.
               </p>
+              {session?.user ? null : (
+                <Link
+                  href={`/entrar?next=${safeNext}`}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-muted-foreground underline decoration-border decoration-2 underline-offset-4 transition-colors hover:text-ink"
+                >
+                  Tens uma conta Paguei? Entrar
+                </Link>
+              )}
             </section>
           </aside>
         </div>

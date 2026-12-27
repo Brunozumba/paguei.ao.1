@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowRight,
@@ -15,7 +14,6 @@ import {
 } from 'lucide-react'
 import {
   startLinkPaymentAction,
-  startTopUpAction,
   verifyMomenuPaymentAction,
 } from '@/app/actions/momenu'
 import { CopyButton } from '@/components/app/copy-button'
@@ -33,7 +31,6 @@ import { newIdempotencyKey } from '@/lib/paguei/ids'
 import type { MomenuMethod, PaymentIntentSummary } from '@/lib/paguei/types'
 import { cn } from '@/lib/utils'
 
-const TOPUP_QUICK_AMOUNTS = [100_000, 500_000, 1_000_000, 2_500_000]
 const LINK_QUICK_AMOUNTS = [500_000, 1_000_000, 2_500_000, 5_000_000]
 
 const METHODS: {
@@ -77,20 +74,18 @@ function formatPhoneDisplay(normalized: string): string {
 }
 
 export function MomenuPaymentForm({
-  kind,
   slug,
   amountCents = null,
   defaultPhone,
 }: {
-  kind: 'topup' | 'link'
-  slug?: string
+  slug: string
   amountCents?: number | null
   defaultPhone?: string | null
 }) {
   const router = useRouter()
-  const fixedCents = kind === 'link' && typeof amountCents === 'number' ? amountCents : null
+  const fixedCents = typeof amountCents === 'number' ? amountCents : null
   const isOpenAmount = fixedCents === null
-  const quickAmounts = kind === 'topup' ? TOPUP_QUICK_AMOUNTS : LINK_QUICK_AMOUNTS
+  const minAmountLabel = formatKz(MOMENU_MIN_AMOUNT_CENTS)
 
   const [amount, setAmount] = useState('')
   const [phone, setPhone] = useState(defaultPhone ? formatPhoneInput(defaultPhone) : '')
@@ -117,19 +112,16 @@ export function MomenuPaymentForm({
 
   const phoneIsValid = /^9\d{8}$/.test(phoneDigits(phone))
 
-  let amountHint = 'O valor mínimo é Kz 100,00.'
+  let amountHint = `O valor mínimo é ${minAmountLabel}.`
   if (isOpenAmount && amount.trim() !== '') {
     if (parsedCents === null || parsedCents <= 0) {
       amountHint = 'Valor inválido. Usa, por exemplo, 5.000,00.'
     } else if (parsedCents < MOMENU_MIN_AMOUNT_CENTS) {
-      amountHint = 'O valor mínimo é Kz 100,00.'
+      amountHint = `O valor mínimo é ${minAmountLabel}.`
     } else if (parsedCents > MAX_AMOUNT_CENTS) {
       amountHint = `O valor máximo é ${formatKz(MAX_AMOUNT_CENTS)}.`
     } else {
-      amountHint =
-        kind === 'topup'
-          ? `Vais carregar ${formatKz(parsedCents)}.`
-          : `Vais pagar ${formatKz(parsedCents)}.`
+      amountHint = `Vais pagar ${formatKz(parsedCents)}.`
     }
   }
 
@@ -192,7 +184,7 @@ export function MomenuPaymentForm({
         return
       }
       if (parsedCents < MOMENU_MIN_AMOUNT_CENTS) {
-        setError('O valor mínimo é Kz 100,00.')
+        setError(`O valor mínimo é ${minAmountLabel}.`)
         return
       }
       if (parsedCents > MAX_AMOUNT_CENTS) {
@@ -210,21 +202,13 @@ export function MomenuPaymentForm({
     if (!keyRef.current) keyRef.current = newIdempotencyKey()
 
     try {
-      const result =
-        kind === 'topup'
-          ? await startTopUpAction({
-              amount: amount.trim(),
-              method,
-              phone,
-              idempotencyKey: keyRef.current,
-            })
-          : await startLinkPaymentAction({
-              slug: slug ?? '',
-              amount: isOpenAmount ? amount.trim() : '',
-              method,
-              phone,
-              idempotencyKey: keyRef.current,
-            })
+      const result = await startLinkPaymentAction({
+        slug,
+        amount: isOpenAmount ? amount.trim() : '',
+        method,
+        phone,
+        idempotencyKey: keyRef.current,
+      })
 
       if (!result.ok) {
         setError(result.error)
@@ -264,15 +248,14 @@ export function MomenuPaymentForm({
           Pagamento confirmado
         </p>
         <h2 className="mt-2 font-display text-3xl leading-none font-extrabold tracking-[-0.04em] text-ink sm:text-4xl">
-          {kind === 'topup' ? 'Saldo carregado.' : 'Pagamento feito.'}
+          Pagamento feito.
         </h2>
         <p className="mt-5 font-display text-[2.4rem] leading-none font-extrabold tracking-[-0.05em] break-words text-ink sm:text-5xl">
           {formatKz(payment.amountCents)}
         </p>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          {kind === 'topup'
-            ? 'O saldo já está na tua carteira Paguei.'
-            : 'O teu pagamento foi confirmado e o link ficou marcado como pago.'}
+          O teu pagamento foi confirmado e o link ficou marcado como pago. O valor
+          segue direto para quem recebe.
         </p>
 
         <dl className="mt-6 flex flex-col gap-3 border-t border-dashed border-border pt-5 text-sm">
@@ -294,38 +277,17 @@ export function MomenuPaymentForm({
               {payment.paidAt ? formatDateTime(payment.paidAt) : '—'}
             </dd>
           </div>
-          {kind === 'topup' && payment.newBalanceCents != null ? (
-            <div className="flex items-center justify-between gap-4">
-              <dt className="text-muted-foreground">Novo saldo</dt>
-              <dd className="font-display font-extrabold text-ink">
-                {formatKz(payment.newBalanceCents)}
-              </dd>
-            </div>
-          ) : null}
         </dl>
 
         <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-          {kind === 'topup' ? (
-            <Link
-              href="/app"
-              className={cn(
-                buttonVariants({ size: 'lg' }),
-                'h-11 rounded-xl px-5 text-sm font-semibold',
-              )}
-            >
-              Ir para o painel
-              <ArrowRight className="size-4" />
-            </Link>
-          ) : (
-            <Button
-              type="button"
-              onClick={() => router.refresh()}
-              className="h-11 rounded-xl px-5 text-sm font-semibold"
-            >
-              Continuar
-              <ArrowRight className="size-4" />
-            </Button>
-          )}
+          <Button
+            type="button"
+            onClick={() => router.refresh()}
+            className="h-11 rounded-xl px-5 text-sm font-semibold"
+          >
+            Continuar
+            <ArrowRight className="size-4" />
+          </Button>
           {payment.invoiceUrl ? (
             <a
               href={payment.invoiceUrl}
@@ -338,16 +300,6 @@ export function MomenuPaymentForm({
             >
               Ver factura
             </a>
-          ) : null}
-          {kind === 'topup' ? (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={resetPayment}
-              className="h-11 rounded-xl px-5 text-sm font-semibold"
-            >
-              Carregar mais
-            </Button>
           ) : null}
         </div>
       </div>
@@ -532,10 +484,8 @@ export function MomenuPaymentForm({
 
         <p className="mt-5 flex items-start gap-2 border-t border-dashed border-border pt-4 text-xs leading-relaxed text-muted-foreground">
           <Clock className="mt-0.5 size-3.5 shrink-0" />
-          A confirmação é automática. Podes fechar esta página —{' '}
-          {kind === 'topup'
-            ? 'o saldo entra na tua carteira assim que o pagamento for confirmado.'
-            : 'o link fica pago assim que o pagamento for confirmado.'}
+          A confirmação é automática. Podes fechar esta página — o link fica pago
+          assim que o pagamento for confirmado.
         </p>
       </div>
     )
@@ -562,7 +512,7 @@ export function MomenuPaymentForm({
         {isOpenAmount ? (
           <div>
             <label htmlFor="momenu-amount" className="text-sm font-semibold text-ink">
-              {kind === 'topup' ? 'Quanto queres carregar?' : 'Quanto queres pagar?'}
+              Quanto queres pagar?
             </label>
             <div className="relative mt-2">
               <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-display text-base font-extrabold text-muted-foreground">
@@ -594,7 +544,7 @@ export function MomenuPaymentForm({
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
-              {quickAmounts.map((value) => {
+              {LINK_QUICK_AMOUNTS.map((value) => {
                 const selected = parsedCents === value
                 const label = formatCentsForInput(value).replace(',00', '')
                 return (
@@ -631,10 +581,7 @@ export function MomenuPaymentForm({
             Como queres pagar?
           </legend>
           <div
-            className={cn(
-              'mt-2 grid gap-2.5',
-              kind === 'topup' && 'sm:grid-cols-2',
-            )}
+            className="mt-2 grid gap-2.5"
             role="radiogroup"
             aria-labelledby="momenu-method-legend"
           >

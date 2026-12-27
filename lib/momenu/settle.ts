@@ -1,11 +1,12 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { momenuPayments, paymentLinks, transactions, wallets } from '@/lib/db/schema'
+import { momenuPayments, paymentLinks } from '@/lib/db/schema'
+import type { MomenuSplit } from '@/lib/momenu/split'
 import type {
   MomenuMethod,
-  MomenuPaymentKind,
   MomenuPaymentStatus,
   PaymentIntentSummary,
+  PaymentSplitSummary,
 } from '@/lib/paguei/types'
 
 export type MomenuPaymentRow = typeof momenuPayments.$inferSelect
@@ -19,16 +20,32 @@ export function momenuMethodLabel(method: string): string {
   return METHOD_LABELS[method] ?? 'Pagamento online'
 }
 
-export function toPaymentSummary(
-  row: MomenuPaymentRow,
-  newBalanceCents: number | null,
-): PaymentIntentSummary {
+function splitSummary(row: MomenuPaymentRow): PaymentSplitSummary | null {
+  if (
+    row.splitStatus == null &&
+    row.beneficiaryCents == null &&
+    row.platformFeeCents == null
+  ) {
+    return null
+  }
+
+  return {
+    splitStatus: row.splitStatus,
+    feeCents: row.feeCents == null ? null : Number(row.feeCents),
+    netCents: row.netCents == null ? null : Number(row.netCents),
+    platformFeeCents: row.platformFeeCents == null ? null : Number(row.platformFeeCents),
+    beneficiaryCents: row.beneficiaryCents == null ? null : Number(row.beneficiaryCents),
+    splitReason: row.splitReason,
+    platformInvoiceUrl: row.platformInvoiceUrl,
+  }
+}
+
+export function toPaymentSummary(row: MomenuPaymentRow): PaymentIntentSummary {
   const status: MomenuPaymentStatus =
     row.status === 'paid' ? 'paid' : row.status === 'failed' ? 'failed' : 'pending'
 
   return {
     id: row.id,
-    kind: (row.kind === 'link' ? 'link' : 'topup') as MomenuPaymentKind,
     method: (row.method === 'reference' ? 'reference' : 'mcx') as MomenuMethod,
     status,
     amountCents: Number(row.amountCents),
@@ -40,17 +57,23 @@ export function toPaymentSummary(
     invoiceUrl: row.invoiceUrl,
     failureReason: row.failureReason,
     paidAt: row.paidAt ? row.paidAt.toISOString() : null,
-    newBalanceCents,
+    split: splitSummary(row),
   }
 }
 
-export async function getWalletBalanceCents(userId: string): Promise<number> {
-  const [wallet] = await db
-    .select({ balanceCents: wallets.balanceCents })
-    .from(wallets)
-    .where(eq(wallets.userId, userId))
-    .limit(1)
-  return Number(wallet?.balanceCents ?? 0)
+/** Campos de split devolvidos pela MoMenu, prontos para gravar. */
+export function splitColumns(split: MomenuSplit | null | undefined) {
+  if (!split) return {}
+
+  return {
+    feeCents: split.feeCents,
+    netCents: split.netCents,
+    platformFeeCents: split.platformFeeCents,
+    beneficiaryCents: split.beneficiaryCents,
+    splitStatus: split.status,
+    splitReason: split.reason,
+    platformInvoiceUrl: split.platformInvoiceUrl,
+  }
 }
 
 export async function markMomenuPaymentFailed(
@@ -74,14 +97,15 @@ export async function markMomenuPaymentFailed(
 }
 
 /**
- * Credits the wallet for a confirmed MoMenu payment exactly once. Safe to call
- * from the webhook, the status check and retries: the payment row is locked and
- * only moves to `paid` on the first confirmation.
+ * Confirma um pagamento MoMenu e guarda o estado do split exatamente uma vez.
+ * O dinheiro não fica no Paguei: o split da MoMenu envia a parte do vendedor
+ * para o IBAN dele e a comissão do Paguei para a conta MoMenu do Paguei.
+ * Pode ser chamado pelo webhook, pela verificação de estado e por retries.
  */
 export async function applyMomenuPaymentConfirmation(
   paymentId: string,
-  options: { invoiceUrl?: string | null; paidAt?: Date } = {},
-): Promise<{ payment: MomenuPaymentRow; newBalanceCents: number } | null> {
+  options: { invoiceUrl?: string | null; paidAt?: Date; split?: MomenuSplit | null } = {},
+): Promise<MomenuPaymentRow | null> {
   return db.transaction(async (tx) => {
     const [payment] = await tx
       .select()
@@ -93,25 +117,20 @@ export async function applyMomenuPaymentConfirmation(
 
     const invoiceUrl = options.invoiceUrl ?? payment.invoiceUrl
     const paidAt = options.paidAt ?? new Date()
+    const splitUpdate = splitColumns(options.split)
 
     if (payment.status === 'paid') {
-      const [wallet] = await tx
-        .select({ balanceCents: wallets.balanceCents })
-        .from(wallets)
-        .where(eq(wallets.userId, payment.userId))
-        .limit(1)
+      const shouldUpdate =
+        Object.keys(splitUpdate).length > 0 ||
+        (invoiceUrl != null && invoiceUrl !== payment.invoiceUrl)
+      if (!shouldUpdate) return payment
 
-      if (invoiceUrl && invoiceUrl !== payment.invoiceUrl) {
-        await tx
-          .update(momenuPayments)
-          .set({ invoiceUrl, updatedAt: new Date() })
-          .where(eq(momenuPayments.id, payment.id))
-      }
-
-      return {
-        payment: invoiceUrl ? { ...payment, invoiceUrl } : payment,
-        newBalanceCents: Number(wallet?.balanceCents ?? 0),
-      }
+      const [updated] = await tx
+        .update(momenuPayments)
+        .set({ ...splitUpdate, invoiceUrl, updatedAt: new Date() })
+        .where(eq(momenuPayments.id, payment.id))
+        .returning()
+      return updated ?? payment
     }
 
     const [updatedPayment] = await tx
@@ -122,35 +141,11 @@ export async function applyMomenuPaymentConfirmation(
         invoiceUrl,
         failureReason: null,
         updatedAt: paidAt,
+        ...splitUpdate,
       })
       .where(eq(momenuPayments.id, payment.id))
       .returning()
 
-    await tx.insert(wallets).values({ userId: payment.userId }).onConflictDoNothing()
-
-    const [wallet] = await tx
-      .select({ id: wallets.id })
-      .from(wallets)
-      .where(eq(wallets.userId, payment.userId))
-      .for('update')
-
-    if (!wallet) throw new Error('momenu_wallet_missing')
-
-    const [credited] = await tx
-      .update(wallets)
-      .set({
-        balanceCents: sql`${wallets.balanceCents} + ${payment.amountCents}`,
-        updatedAt: paidAt,
-      })
-      .where(eq(wallets.id, wallet.id))
-      .returning({ balanceCents: wallets.balanceCents })
-
-    const methodLabel = momenuMethodLabel(payment.method)
-    const reference = payment.transactionId
-      ? `MOM-${payment.transactionId.replace(/[^A-Za-z0-9]/g, '').slice(0, 12).toUpperCase()}`
-      : `MOM-${payment.id.replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase()}`
-
-    let linkTitle: string | null = null
     if (payment.kind === 'link' && payment.paymentLinkId) {
       const [link] = await tx
         .select()
@@ -158,53 +153,39 @@ export async function applyMomenuPaymentConfirmation(
         .where(eq(paymentLinks.id, payment.paymentLinkId))
         .for('update')
 
-      if (link) {
-        linkTitle = link.title
-        if (link.status === 'active') {
-          await tx
-            .update(paymentLinks)
-            .set({
-              status: 'paid',
-              paidAt,
-              paidByUserId: payment.payerUserId ?? null,
-              paidByName: payment.payerName ?? `Cliente ${methodLabel}`,
-              paidByTag: null,
-              paidAmountCents: payment.amountCents,
-              paymentReference: reference,
-              updatedAt: paidAt,
-            })
-            .where(eq(paymentLinks.id, link.id))
-        }
+      if (link && link.status === 'active') {
+        const methodLabel = momenuMethodLabel(payment.method)
+        const reference = payment.transactionId
+          ? `MOM-${payment.transactionId.replace(/[^A-Za-z0-9]/g, '').slice(0, 12).toUpperCase()}`
+          : `MOM-${payment.id.replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase()}`
+
+        await tx
+          .update(paymentLinks)
+          .set({
+            status: 'paid',
+            paidAt,
+            paidByName: payment.payerName ?? `Cliente ${methodLabel}`,
+            paidAmountCents: payment.amountCents,
+            paymentReference: reference,
+            updatedAt: paidAt,
+          })
+          .where(eq(paymentLinks.id, link.id))
       }
     }
 
-    const isTopUp = payment.kind === 'topup'
-    const description = isTopUp
-      ? `Carregamento · ${methodLabel}`
-      : `Pagamento recebido · ${linkTitle ?? methodLabel}`
-
-    await tx
-      .insert(transactions)
-      .values({
-        userId: payment.userId,
-        walletId: wallet.id,
-        type: isTopUp ? 'topup' : 'payment_link',
-        direction: 'in',
-        amountCents: payment.amountCents,
-        description,
-        counterpartyName:
-          payment.payerName ?? (isTopUp ? null : `Cliente ${methodLabel}`),
-        counterpartyTag: null,
-        reference,
-        paymentLinkId: payment.kind === 'link' ? payment.paymentLinkId : null,
-        idempotencyKey: `momenu:${payment.id}`,
-        createdAt: paidAt,
-      })
-      .onConflictDoNothing()
-
-    return {
-      payment: updatedPayment,
-      newBalanceCents: Number(credited?.balanceCents ?? 0),
-    }
+    return updatedPayment
   })
+}
+
+/** Atualiza só o estado do repasse (KWiK em background) de um pagamento já pago. */
+export async function applyMomenuSplitUpdate(
+  paymentId: string,
+  split: MomenuSplit,
+): Promise<MomenuPaymentRow | null> {
+  const [updated] = await db
+    .update(momenuPayments)
+    .set({ ...splitColumns(split), updatedAt: new Date() })
+    .where(and(eq(momenuPayments.id, paymentId), eq(momenuPayments.status, 'paid')))
+    .returning()
+  return updated ?? null
 }

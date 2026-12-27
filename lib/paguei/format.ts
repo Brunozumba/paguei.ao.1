@@ -176,3 +176,16 @@ export function initials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
+
+const SPLIT_STATUS_LABELS: Record<string, string> = {
+  pending: 'Repasse pendente',
+  processing: 'Repasse em processamento',
+  completed: 'Repasse concluído',
+  partial: 'Repasse parcial',
+  failed: 'Repasse falhou',
+}
+
+export function splitStatusLabel(status: string | null): string | null {
+  if (!status) return null
+  return SPLIT_STATUS_LABELS[status] ?? status
+}

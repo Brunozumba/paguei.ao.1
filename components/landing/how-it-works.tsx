@@ -2,17 +2,17 @@ const steps = [
   {
     number: '01',
     title: 'Crias a tua conta',
-    copy: 'Nome, email e uma palavra-passe. Em segundos tens um @paguei só teu e uma carteira pronta a usar.',
+    copy: 'Nome, email e uma palavra-passe. Em segundos tens um @paguei só teu e podes começar a cobrar.',
   },
   {
     number: '02',
-    title: 'Carregas e envias',
-    copy: 'Carregas a carteira com Multicaixa Express ou referência bancária. Procuras pelo @ ou email, escreves o valor e confirmas.',
+    title: 'Indicas o teu IBAN',
+    copy: 'Preenches o IBAN, o nome do beneficiário e o NIF. É para essa conta que cada pagamento é transferido automaticamente.',
   },
   {
     number: '03',
     title: 'Cobras com um link',
-    copy: 'Crias um link com valor fixo ou livre, partilhas no WhatsApp e recebes assim que o pagamento entra.',
+    copy: 'Crias um link com valor fixo ou livre e partilhas no WhatsApp. O cliente paga e o dinheiro cai na tua conta, com o split feito pela MoMenu.',
   },
 ]
 

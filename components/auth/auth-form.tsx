@@ -91,8 +91,8 @@ export function AuthForm({ mode, next = '/app' }: AuthFormProps) {
       </h1>
       <p className="mt-3 leading-relaxed text-pretty text-muted-foreground">
         {isSignUp
-          ? 'Em segundos tens um @paguei e uma carteira pronta para carregares com Multicaixa Express ou referência bancária.'
-          : 'Entra para ver o teu saldo, transferir e receber.'}
+          ? 'Em segundos tens um @paguei e podes criar links de pagamento. O dinheiro cai direto no teu IBAN.'
+          : 'Entra para ver os teus recebimentos e criar links de pagamento.'}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8" noValidate>

@@ -7,7 +7,7 @@ import { getOptionalSession } from '@/lib/paguei/account'
 export const metadata: Metadata = {
   title: 'Criar conta',
   description:
-    'Cria a tua conta Paguei em segundos e carrega a carteira com Multicaixa Express ou referência bancária para transferir, cobrar e receber.',
+    'Cria a tua conta Paguei em segundos, indica o teu IBAN e começa a cobrar com links de pagamento.',
 }
 
 function resolveNext(raw: string | string[] | undefined): string {

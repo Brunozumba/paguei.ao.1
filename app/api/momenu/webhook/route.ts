@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { eq, inArray, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { momenuPayments, momenuWebhookEvents, paymentLinks } from '@/lib/db/schema'
+import { parseMomenuSplit } from '@/lib/momenu/split'
 import {
   applyMomenuPaymentConfirmation,
   markMomenuPaymentFailed,
@@ -79,15 +80,11 @@ async function revalidatePaymentViews(kind: string, paymentLinkId: string | null
       .where(eq(paymentLinks.id, paymentLinkId))
       .limit(1)
     if (link) revalidatePath(`/pagar/${link.slug}`)
-    revalidatePath('/app')
-    revalidatePath('/app/atividade')
-    revalidatePath('/app/receber')
-    return
   }
 
   revalidatePath('/app')
-  revalidatePath('/app/atividade')
-  revalidatePath('/app/carregar')
+  revalidatePath('/app/recebimentos')
+  revalidatePath('/app/receber')
 }
 
 async function processEvent(
@@ -103,6 +100,7 @@ async function processEvent(
   )
   const merchantTransactionId = asString(payload.merchantTransactionId)
   const invoiceUrl = asString(payload.invoiceUrl)
+  const split = parseMomenuSplit(payload.split)
 
   const record = async (paymentId: string | null) => {
     await db
@@ -146,7 +144,7 @@ async function processEvent(
   }
 
   if (event === 'payment.confirmed' || operationStatus === '1') {
-    await applyMomenuPaymentConfirmation(payment.id, { invoiceUrl })
+    await applyMomenuPaymentConfirmation(payment.id, { invoiceUrl, split })
     await revalidatePaymentViews(payment.kind, payment.paymentLinkId)
     await record(payment.id)
     return

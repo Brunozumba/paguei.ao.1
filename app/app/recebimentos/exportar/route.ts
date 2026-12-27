@@ -1,9 +1,6 @@
 import { getOptionalSession } from '@/lib/paguei/account'
-import { luandaDayKey } from '@/lib/paguei/format'
-import {
-  getTransactions,
-  TRANSACTION_TYPE_LABELS,
-} from '@/lib/paguei/queries'
+import { luandaDayKey, splitStatusLabel } from '@/lib/paguei/format'
+import { getReceivedPayments } from '@/lib/paguei/queries'
 
 const LUANDA_TIME_ZONE = 'Africa/Luanda'
 
@@ -42,38 +39,44 @@ export async function GET() {
   }
 
   try {
-    const rows = await getTransactions(session.user.id, { filter: 'all', limit: 10000 })
+    const rows = await getReceivedPayments(session.user.id, { limit: 10000 })
 
     const header = [
       'Data',
       'Descrição',
-      'Tipo',
-      'Direção',
-      'Valor (Kz)',
+      'Método',
+      'Valor pago (Kz)',
+      'Taxa MoMenu (Kz)',
+      'Comissão Paguei (Kz)',
+      'Recebido (Kz)',
+      'Estado do repasse',
       'Referência',
-      'Contraparte',
-      'Tag',
+      'Telefone',
     ]
 
     const lines = [header.map(csvCell).join(';')]
 
     for (const row of rows) {
+      const fees = (row.feeCents ?? 0) + (row.platformFeeCents ?? 0)
+      const received = row.beneficiaryCents ?? row.amountCents - fees
       lines.push(
         [
-          csvCell(csvDate(row.createdAt)),
-          csvCell(row.description),
-          csvCell(TRANSACTION_TYPE_LABELS[row.type] ?? row.type),
-          csvCell(row.direction === 'in' ? 'Entrada' : 'Saída'),
+          csvCell(row.paidAt ? csvDate(row.paidAt) : ''),
+          csvCell(row.linkTitle ?? 'Pagamento recebido'),
+          csvCell(row.method === 'reference' ? 'Referência bancária' : 'Multicaixa Express'),
           csvCell(csvAmount(row.amountCents)),
-          csvCell(row.reference),
-          csvCell(row.counterpartyName ?? ''),
-          csvCell(row.counterpartyTag ? `@${row.counterpartyTag}` : ''),
+          csvCell(csvAmount(row.feeCents ?? 0)),
+          csvCell(csvAmount(row.platformFeeCents ?? 0)),
+          csvCell(csvAmount(received)),
+          csvCell(splitStatusLabel(row.splitStatus) ?? ''),
+          csvCell(row.referenceNumber ?? row.transactionId ?? ''),
+          csvCell(row.phoneNumber),
         ].join(';'),
       )
     }
 
     const csv = `\uFEFF${lines.join('\r\n')}\r\n`
-    const filename = `paguei-extrato-${luandaDayKey(new Date())}.csv`
+    const filename = `paguei-recebimentos-${luandaDayKey(new Date())}.csv`
 
     return new Response(csv, {
       status: 200,
@@ -85,6 +88,6 @@ export async function GET() {
     })
   } catch (error) {
     console.error('[paguei] export-csv', error)
-    return new Response('Não foi possível exportar o extrato agora.', { status: 500 })
+    return new Response('Não foi possível exportar os recebimentos agora.', { status: 500 })
   }
 }
